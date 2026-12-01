@@ -1,0 +1,215 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|d:\\workspace\\projects\\asp .net\\transitops\\transitops_net\\guest\\home.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:guest\\home.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\guest\\signin.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:guest\\signin.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\content\\site.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:content\\site.css||{A5401142-F49D-43DB-90B1-F57BA349E55C}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\guest\\about.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:guest\\about.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\scripts\\chart.umd.min.js||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:scripts\\chart.umd.min.js||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\scripts\\app.js||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:scripts\\app.js||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\safetyofficer\\drivers.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:safetyofficer\\drivers.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\fleetmanager\\vehicles.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:fleetmanager\\vehicles.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\admin\\dashboard.aspx.designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:admin\\dashboard.aspx.designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\admin\\dashboard.aspx.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:admin\\dashboard.aspx.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\admin.master||{B30AFBFF-D992-43B7-B62D-2642580A2883}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:admin.master||{B30AFBFF-D992-43B7-B62D-2642580A2883}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\admin\\dashboard.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}",
+      "RelativeMoniker": "D:0:0:{7D1F2428-C532-42A3-923E-7C406C9E0296}|TransitOPS_net.csproj|solutionrelative:admin\\dashboard.aspx||{57312C73-6202-49E9-B1E1-40EA1A6DC1F6}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Home.aspx",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Guest\\Home.aspx",
+              "RelativeDocumentMoniker": "Guest\\Home.aspx",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Guest\\Home.aspx",
+              "RelativeToolTip": "Guest\\Home.aspx",
+              "LogicalView": "7651a703-06e5-11d1-8ebd-00a0c90f26ea",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000195|",
+              "WhenOpened": "2026-11-30T13:20:21.202Z",
+              "IsPinned": true,
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{3ae79031-e1bc-11d0-8f78-00a0c9110057}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "SignIn.aspx",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Guest\\SignIn.aspx",
+              "RelativeDocumentMoniker": "Guest\\SignIn.aspx",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Guest\\SignIn.aspx",
+              "RelativeToolTip": "Guest\\SignIn.aspx",
+              "LogicalView": "7651a703-06e5-11d1-8ebd-00a0c90f26ea",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000195|",
+              "WhenOpened": "2026-11-30T13:20:21.202Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "About.aspx",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Guest\\About.aspx",
+              "RelativeDocumentMoniker": "Guest\\About.aspx",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Guest\\About.aspx",
+              "RelativeToolTip": "Guest\\About.aspx",
+              "LogicalView": "7651a703-06e5-11d1-8ebd-00a0c90f26ea",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000195|",
+              "WhenOpened": "2026-11-30T13:20:21.209Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "chart.umd.min.js",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Scripts\\chart.umd.min.js",
+              "RelativeDocumentMoniker": "Scripts\\chart.umd.min.js",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Scripts\\chart.umd.min.js",
+              "RelativeToolTip": "Scripts\\chart.umd.min.js",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001646|",
+              "WhenOpened": "2026-11-30T13:20:21.209Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "app.js",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Scripts\\app.js",
+              "RelativeDocumentMoniker": "Scripts\\app.js",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Scripts\\app.js",
+              "RelativeToolTip": "Scripts\\app.js",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001646|",
+              "WhenOpened": "2026-11-30T13:20:21.209Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "Drivers.aspx",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\SafetyOfficer\\Drivers.aspx",
+              "RelativeDocumentMoniker": "SafetyOfficer\\Drivers.aspx",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\SafetyOfficer\\Drivers.aspx",
+              "RelativeToolTip": "SafetyOfficer\\Drivers.aspx",
+              "LogicalView": "7651a703-06e5-11d1-8ebd-00a0c90f26ea",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000195|",
+              "WhenOpened": "2026-11-30T13:20:21.211Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "Vehicles.aspx",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\FleetManager\\Vehicles.aspx",
+              "RelativeDocumentMoniker": "FleetManager\\Vehicles.aspx",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\FleetManager\\Vehicles.aspx",
+              "RelativeToolTip": "FleetManager\\Vehicles.aspx",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000195|",
+              "WhenOpened": "2026-11-30T13:20:21.211Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "Dashboard.aspx.designer.cs",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Admin\\Dashboard.aspx.designer.cs",
+              "RelativeDocumentMoniker": "Admin\\Dashboard.aspx.designer.cs",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Admin\\Dashboard.aspx.designer.cs",
+              "RelativeToolTip": "Admin\\Dashboard.aspx.designer.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-30T13:20:21.213Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "Dashboard.aspx.cs",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Admin\\Dashboard.aspx.cs",
+              "RelativeDocumentMoniker": "Admin\\Dashboard.aspx.cs",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Admin\\Dashboard.aspx.cs",
+              "RelativeToolTip": "Admin\\Dashboard.aspx.cs",
+              "ViewState": "AgIAAAgAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-30T13:20:21.213Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "Admin.Master",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Admin.Master",
+              "RelativeDocumentMoniker": "Admin.Master",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Admin.Master",
+              "RelativeToolTip": "Admin.Master",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000195|",
+              "WhenOpened": "2026-11-30T13:20:21.213Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "Dashboard.aspx",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Admin\\Dashboard.aspx",
+              "RelativeDocumentMoniker": "Admin\\Dashboard.aspx",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Admin\\Dashboard.aspx",
+              "RelativeToolTip": "Admin\\Dashboard.aspx",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000195|",
+              "WhenOpened": "2026-11-30T13:20:21.215Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "site.css",
+              "DocumentMoniker": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Content\\site.css",
+              "RelativeDocumentMoniker": "Content\\site.css",
+              "ToolTip": "D:\\Workspace\\Projects\\ASP .NET\\TransitOPS\\TransitOPS_net\\Content\\site.css",
+              "RelativeToolTip": "Content\\site.css",
+              "ViewState": "AgIAAEoBAAAAAAAAAAAAAFYBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003000|",
+              "WhenOpened": "2026-11-30T13:20:21.215Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
