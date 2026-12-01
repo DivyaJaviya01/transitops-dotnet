@@ -1,0 +1,50 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+[Pp]ublish/
+artifacts/
+*.user
+*.suo
+.vs/
+packages/
+
+# Local DB / uploads - never commit
+App_Data/*.mdf
+App_Data/*.ldf
+App_Data/*.mdf.local
+
+# .NET
+*.db
+*.db-shm
+*.db-wal
+*.log
+appsettings.*.json
+
+# Test results
+[Tt]est[Rr]esult*/
+*.trx
+
+# Design mockup source (React) - reference only, pushed once for team access
+design-mockup/node_modules/
+design-mockup/dist/
+design-mockup/*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.sln.iml
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Word temp lock files
+~$*.docx
+~$*.doc
+
+# Binaries - never commit (use local installs only)
+*.exe
