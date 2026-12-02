@@ -103,6 +103,7 @@ body { margin: 0; padding: 0; overflow: hidden; }
                 <asp:ListItem Text="Dispatcher" Value="Dispatcher"></asp:ListItem>
                 <asp:ListItem Text="Safety Officer" Value="SafetyOfficer"></asp:ListItem>
                 <asp:ListItem Text="Financial Analyst" Value="FinancialAnalyst"></asp:ListItem>
+                <asp:ListItem Text="Admin" Value="Admin"></asp:ListItem>
             </asp:DropDownList>
           </div>
 

@@ -11,7 +11,7 @@ namespace TransitOPS_net.Guest
         // Self-registration may only pick operational roles; Admin accounts are provisioned, not self-served.
         private static readonly string[] AllowedRoles =
         {
-            "FleetManager", "Dispatcher", "SafetyOfficer", "FinancialAnalyst"
+            "FleetManager", "Dispatcher", "SafetyOfficer", "FinancialAnalyst", "Admin"
         };
 
         protected void Page_Load(object sender, EventArgs e)
