@@ -20,15 +20,17 @@ namespace TransitOPS_net.Admin
 
         private void LoadData()
         {
-            int totalFleet = Count("SELECT COUNT(*) FROM Vehicles");
-            int activeTrips = Count("SELECT COUNT(*) FROM Trips WHERE Status = 'Dispatched'");
-            int availableVehicles = Count("SELECT COUNT(*) FROM Vehicles WHERE Status = 'Available'");
-            int driverCount = Count("SELECT COUNT(*) FROM Drivers");
+            try
+            {
+                int totalFleet = Count("SELECT COUNT(*) FROM Vehicles");
+                int activeTrips = Count("SELECT COUNT(*) FROM Trips WHERE Status = 'Dispatched'");
+                int availableVehicles = Count("SELECT COUNT(*) FROM Vehicles WHERE Status = 'Available'");
+                int driverCount = Count("SELECT COUNT(*) FROM Drivers");
 
-            litTotalFleet.Text = totalFleet.ToString();
-            litActiveTrips.Text = activeTrips.ToString();
-            litUtilization.Text = totalFleet > 0 ? ((double)availableVehicles / totalFleet * 100).ToString("0") + "%" : "0%";
-            litDrivers.Text = driverCount.ToString();
+                litTotalFleet.Text = totalFleet.ToString();
+                litActiveTrips.Text = activeTrips.ToString();
+                litUtilization.Text = totalFleet > 0 ? ((double)availableVehicles / totalFleet * 100).ToString("0") : "0";
+                litDrivers.Text = driverCount.ToString();
 
             var script = new StringBuilder();
             script.AppendLine("<script>");
@@ -177,6 +179,15 @@ namespace TransitOPS_net.Admin
             script.AppendLine("</script>");
 
             litChartData.Text = script.ToString();
+            }
+            catch (MySqlException)
+            {
+                litTotalFleet.Text = "0";
+                litActiveTrips.Text = "0";
+                litUtilization.Text = "0";
+                litDrivers.Text = "0";
+                litChartData.Text = string.Empty;
+            }
         }
 
         private static int Count(string sql)

@@ -53,15 +53,20 @@ namespace TransitOPS_net.Admin
             chkNotifications.Checked = notificationsEnabled;
 
             pnlSuccess.Visible = false;
+            pnlError.Visible = false;
         }
 
         protected void chkNotifications_CheckedChanged(object sender, EventArgs e)
         {
-            SaveNotificationPreference(chkNotifications.Checked);
-            pnlSuccess.Visible = true;
-            litSuccessMsg.Text = chkNotifications.Checked
+            if (!SaveNotificationPreference(chkNotifications.Checked))
+            {
+                ShowError("Could not update notification preferences. Please check your database connection.");
+                return;
+            }
+
+            ShowSuccess(chkNotifications.Checked
                 ? "Notifications enabled."
-                : "Notifications preference updated (muted).";
+                : "Notifications preference updated (muted).");
         }
 
         protected void btnSave_Click(object sender, EventArgs e)
@@ -69,8 +74,14 @@ namespace TransitOPS_net.Admin
             if (!Page.IsValid) return;
 
             string fullName = (txtName.Text ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(fullName))
+            {
+                ShowError("Full name is required.");
+                return;
+            }
+
             string email = Session["UserEmail"] as string;
-            if (!string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(fullName))
+            if (!string.IsNullOrWhiteSpace(email))
             {
                 try
                 {
@@ -83,21 +94,22 @@ namespace TransitOPS_net.Admin
                         cmd.ExecuteNonQuery();
                     }
                 }
-                catch
+                catch (MySqlException)
                 {
+                    ShowError("Could not save preferences. Please check your database connection.");
+                    return;
                 }
             }
 
             Session["Username"] = fullName;
             Session["UserFullName"] = fullName;
-            pnlSuccess.Visible = true;
-            litSuccessMsg.Text = string.Format("Preferences for {0} saved successfully!", fullName);
+            ShowSuccess(string.Format("Preferences for {0} saved successfully!", fullName));
         }
 
-        private void SaveNotificationPreference(bool enabled)
+        private bool SaveNotificationPreference(bool enabled)
         {
             string email = Session["UserEmail"] as string;
-            if (string.IsNullOrWhiteSpace(email)) return;
+            if (string.IsNullOrWhiteSpace(email)) return true;
 
             try
             {
@@ -108,10 +120,26 @@ namespace TransitOPS_net.Admin
                     cmd.Parameters.AddWithValue("@email", email);
                     cmd.ExecuteNonQuery();
                 }
+                return true;
             }
-            catch
+            catch (MySqlException)
             {
+                return false;
             }
+        }
+
+        private void ShowSuccess(string message)
+        {
+            pnlError.Visible = false;
+            pnlSuccess.Visible = true;
+            litSuccessMsg.Text = message;
+        }
+
+        private void ShowError(string message)
+        {
+            pnlSuccess.Visible = false;
+            pnlError.Visible = true;
+            litErrorMsg.Text = message;
         }
     }
 }

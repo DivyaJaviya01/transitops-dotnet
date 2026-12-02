@@ -22,6 +22,7 @@
 
         .save-button-wrapper { margin-top: 0.5rem; }
         .alert-success { background-color: #d1fae5; color: #065f46; padding: 0.75rem 1rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; border: 1px solid #10b981; }
+        .alert-error { background-color: #fee2e2; color: #991b1b; padding: 0.75rem 1rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; border: 1px solid #ef4444; }
     </style>
 </asp:Content>
 
@@ -37,6 +38,11 @@
         <asp:Panel ID="pnlSuccess" runat="server" Visible="false" CssClass="alert-success">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
             <asp:Literal ID="litSuccessMsg" runat="server">Preferences saved successfully!</asp:Literal>
+        </asp:Panel>
+
+        <asp:Panel ID="pnlError" runat="server" Visible="false" CssClass="alert-error">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <asp:Literal ID="litErrorMsg" runat="server"></asp:Literal>
         </asp:Panel>
 
         <div class="settings-container">
