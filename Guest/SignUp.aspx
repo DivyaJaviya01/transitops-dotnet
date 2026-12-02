@@ -30,6 +30,9 @@ body { margin: 0; padding: 0; overflow: hidden; }
 .register-btn { width: 100%; padding: 0.7rem; border-radius: 8px; border: 1px solid #e2e5e9; background-color: transparent; color: #111827; font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: all 0.2s; margin-bottom: 0.85rem; font-family: 'Geist', sans-serif; text-decoration: none; display: block; text-align: center; box-sizing: border-box;}
 .register-btn:hover { border-color: #1b4332; color: #1b4332; }
 .auth-watermark { position: absolute; bottom: 1rem; right: 1.5rem; font-size: 0.65rem; color: #1b4332; opacity: 0.25; letter-spacing: 0.05em; font-weight: 500; }
+.back-home { position: absolute; top: 1.25rem; left: 1.5rem; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 600; color: #4b5563; text-decoration: none; transition: color 0.2s; }
+.back-home:hover { color: #1b4332; text-decoration: none; }
+.back-home svg { width: 14px; height: 14px; }
 @media (max-width: 768px) { .auth-page { flex-direction: column; } .auth-brand-side { padding: 3rem 2rem 2rem; border-bottom: 1px solid #eef0f2; } .auth-brand-content { max-width: 100%; } .auth-brand-text h1 { font-size: 1.9rem; } .auth-form-side { padding: 2rem 1.5rem 3rem; border-left: none; } }
 </style>
 </head>
@@ -54,6 +57,10 @@ body { margin: 0; padding: 0; overflow: hidden; }
       </div>
 
       <div class="auth-form-side">
+        <a href='<%= ResolveUrl("~/Guest/Home.aspx") %>' class="back-home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          Back to home
+        </a>
         <div class="auth-form-container">
           <h2>Create your account</h2>
           <p class="form-subtitle">Fill in the details below to get started</p>
