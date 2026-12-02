@@ -154,28 +154,24 @@
                 var wrapper = document.getElementById('notificationWrapper');
 
                 if (bell && panel && wrapper) {
-                    var notificationBell = bell;
-                    var notificationPanel = panel;
-                    var notificationWrapper = wrapper;
-
                     bell.addEventListener('click', function (e: MouseEvent) {
                         e.preventDefault();
                         e.stopPropagation();
-                        var isOpen = notificationPanel.classList.toggle('active');
-                        notificationBell.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                        var isOpen = panel.classList.toggle('active');
+                        bell.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
                     });
 
                     document.addEventListener('click', function (e: MouseEvent) {
-                        if (notificationPanel.classList.contains('active') && !notificationWrapper.contains(e.target as Node)) {
-                            notificationPanel.classList.remove('active');
-                            notificationBell.setAttribute('aria-expanded', 'false');
+                        if (panel.classList.contains('active') && !wrapper.contains(e.target as Node)) {
+                            panel.classList.remove('active');
+                            bell.setAttribute('aria-expanded', 'false');
                         }
                     });
 
                     document.addEventListener('keydown', function (e: KeyboardEvent) {
-                        if (e.key === 'Escape' && notificationPanel.classList.contains('active')) {
-                            notificationPanel.classList.remove('active');
-                            notificationBell.setAttribute('aria-expanded', 'false');
+                        if (e.key === 'Escape' && panel.classList.contains('active')) {
+                            panel.classList.remove('active');
+                            bell.setAttribute('aria-expanded', 'false');
                         }
                     });
                 }
