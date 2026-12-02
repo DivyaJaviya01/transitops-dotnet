@@ -5,10 +5,11 @@ using System.Web.UI;
 using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using TransitOPS_net.Data;
+using TransitOPS_net.Helpers;
 
 namespace TransitOPS_net.Admin
 {
-    public partial class Dashboard : Page
+    public partial class Dashboard : ProtectedPage
     {
         protected void Page_Load(object sender, EventArgs e)
         {

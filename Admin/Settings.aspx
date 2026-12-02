@@ -90,7 +90,7 @@
                 </div>
                 <div>
                     <label class="checkbox-container">
-                        <asp:CheckBox ID="chkNotifications" runat="server" CssClass="checkbox-input" />
+                        <asp:CheckBox ID="chkNotifications" runat="server" CssClass="checkbox-input" AutoPostBack="true" OnCheckedChanged="chkNotifications_CheckedChanged" />
                         Enable email notifications for trip updates, maintenance alerts, and system announcements
                     </label>
                 </div>

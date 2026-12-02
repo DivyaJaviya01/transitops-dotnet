@@ -12,5 +12,6 @@ namespace TransitOPS_net.Admin {
         protected global::System.Web.UI.WebControls.Label lblCost;
         protected global::System.Web.UI.WebControls.Label lblRevenue;
         protected global::System.Web.UI.WebControls.Label lblROI;
+        protected global::System.Web.UI.WebControls.Label lblAnalyticsNote;
     }
 }

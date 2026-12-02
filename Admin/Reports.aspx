@@ -35,7 +35,7 @@
 
                 <asp:Panel ID="pnlTable" runat="server" CssClass="table-card">
                     <div class="table-wrap">
-                        <asp:GridView ID="gvVehicles" runat="server" AutoGenerateColumns="false" GridLines="None" ShowHeader="true" DataKeyNames="RegistrationNumber" OnSelectedIndexChanged="gvVehicles_SelectedIndexChanged">
+                        <asp:GridView ID="gvVehicles" runat="server" AutoGenerateColumns="false" GridLines="None" ShowHeader="true" DataKeyNames="RegistrationNumber" OnRowCommand="gvVehicles_RowCommand">
                             <SelectedRowStyle CssClass="selected-row" />
                             <Columns>
                                 <asp:TemplateField HeaderText="Vehicle" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center">
@@ -46,7 +46,7 @@
                                 <asp:BoundField DataField="Type" HeaderText="Type" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center" />
                                 <asp:TemplateField HeaderText="Action" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center">
                                     <ItemTemplate>
-                                        <asp:LinkButton ID="btnSelect" runat="server" CommandName="Select" CssClass="btn-ghost" style="font-size: 0.72rem; padding: 0.2rem 0.6rem; text-decoration: none; color: inherit;">
+                                        <asp:LinkButton ID="btnSelect" runat="server" CommandName="AnalyzeVehicle" CommandArgument='<%# Eval("RegistrationNumber") %>' CssClass="btn-ghost" style="font-size: 0.72rem; padding: 0.2rem 0.6rem; text-decoration: none; color: inherit;">
                                             Analyze
                                         </asp:LinkButton>
                                     </ItemTemplate>
@@ -94,6 +94,7 @@
                                 <asp:Label ID="lblROI" runat="server"></asp:Label>%
                             </div>
                         </div>
+                        <asp:Label ID="lblAnalyticsNote" runat="server" Visible="false" CssClass="empty-state" style="margin-top: 1rem; display: block;" />
                     </div>
                 </asp:Panel>
             </div>
