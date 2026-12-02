@@ -93,6 +93,7 @@
     <Content Include="Scripts\chart.umd.min.js" />
     <Content Include="Guest\Error.aspx" />
     <Content Include="Global.asax" />
+    <Content Include="App_Data\mail.config.example" />
     <Content Include="Web.config" />
   </ItemGroup>
   <ItemGroup>

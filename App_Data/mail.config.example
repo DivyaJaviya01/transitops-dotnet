@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copy this file to mail.config (same folder) and fill in your SMTP details.
+
+  mail.config is listed in .gitignore, so real credentials are never committed.
+  When mail.config has an empty host (or does not exist), TransitOps falls back
+  to the SmtpHost appSettings in Web.config, and finally to showing the reset
+  link on the page for local requests.
+
+  Gmail (personal account):
+    host      smtp.gmail.com
+    port      587
+    userName  your full Gmail address
+    password  16-character App Password (requires 2-Step Verification)
+              - delete the spaces Google shows when you paste it here
+    from      your full Gmail address
+    enableSsl true
+
+  Transactional providers (better for production, e.g. Brevo):
+    host      smtp-relay.brevo.com
+    port      587
+    userName  your Brevo login
+    password  your SMTP key
+    from      a verified sender address
+-->
+<mailSettings>
+  <smtp host=""
+        port="587"
+        userName=""
+        password=""
+        from=""
+        enableSsl="true" />
+</mailSettings>

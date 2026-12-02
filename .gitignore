@@ -15,6 +15,9 @@ App_Data/*.mdf
 App_Data/*.ldf
 App_Data/*.mdf.local
 
+# Real SMTP credentials - copy App_Data/mail.config.example to mail.config
+App_Data/mail.config
+
 # .NET
 *.db
 *.db-shm
