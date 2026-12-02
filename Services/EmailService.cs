@@ -3,6 +3,7 @@ using System.Configuration;
 using System.IO;
 using System.Net;
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 using System.Web.Hosting;
 using System.Xml;
 
@@ -56,7 +57,7 @@ namespace TransitOPS_net.Services
                 {
                     if (!string.IsNullOrWhiteSpace(settings.User))
                     {
-                        client.Credentials = new NetworkCredential(settings.User, settings.Password);
+                        client.Credentials = new NetworkCredential(settings.User, NormalizePassword(settings.Password));
                     }
 
                     client.Send(message);
@@ -69,6 +70,24 @@ namespace TransitOPS_net.Services
                 error = ex.Message;
                 return false;
             }
+        }
+
+        private static readonly Regex SpacedAppPassword =
+            new Regex(@"^[A-Za-z0-9]{4}(?: [A-Za-z0-9]{4}){3}$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// Google shows app passwords as four groups of four characters. SMTP
+        /// expects them without the spaces, so silently compact that exact
+        /// shape and leave every other password untouched.
+        /// </summary>
+        private static string NormalizePassword(string password)
+        {
+            if (string.IsNullOrEmpty(password)) return password;
+
+            string trimmed = password.Trim();
+            return SpacedAppPassword.IsMatch(trimmed)
+                ? trimmed.Replace(" ", string.Empty)
+                : trimmed;
         }
 
         private static MailSettings ResolveSettings()
