@@ -123,44 +123,59 @@
         </div>
         <script src='<%= ResolveUrl("~/Scripts/app.js") %>'></script>
         <script>
-            (function () {
-                var path = window.location.pathname.toLowerCase();
-                var map = { 'dashboard': 'dashboard', 'vehicles': 'vehicles', 'drivers': 'drivers', 'trips': 'trips', 'fuelexpenses': 'expenses', 'expenses': 'expenses', 'maintenance': 'maintenance', 'reports': 'reports', 'analytics': 'analytics', 'settings': 'settings' };
-                document.querySelectorAll('.menu-item[data-page]').forEach(function (a) {
-                    var key = a.getAttribute('data-page');
-                    for (var k in map) {
-                        if (path.indexOf(k) !== -1 && map[k] === key) {
+            // TransitOps navbar active page highlighting
+            document.addEventListener('DOMContentLoaded', function () {
+                var currentPath = window.location.pathname.toLowerCase();
+                var pageMap: Record<string, string> = {
+                    'dashboard': 'dashboard',
+                    'vehicles': 'vehicles',
+                    'drivers': 'drivers',
+                    'trips': 'trips',
+                    'expenses': 'expenses',
+                    'maintenance': 'maintenance',
+                    'reports': 'reports',
+                    'analytics': 'analytics',
+                    'settings': 'settings'
+                };
+
+                var menuItems = document.querySelectorAll('.menu-item[data-page]');
+                menuItems.forEach(function (a: HTMLElement) {
+                    var page = a.getAttribute('data-page');
+                    for (var key in pageMap) {
+                        if (currentPath.indexOf(key) !== -1 && pageMap[key] === page) {
                             a.classList.add('active');
                         }
                     }
                 });
 
+                // Notification bell toggle
                 var bell = document.getElementById('btnNotifications');
                 var panel = document.getElementById('notificationPanel');
                 var wrapper = document.getElementById('notificationWrapper');
-                if (!bell || !panel || !wrapper) return;
 
-                bell.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    var isOpen = panel.classList.toggle('active');
-                    bell.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-                });
+                if (bell && panel && wrapper) {
+                    bell.addEventListener('click', function (e: MouseEvent) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        var isOpen = panel.classList.toggle('active');
+                        bell.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    });
 
-                document.addEventListener('click', function (e) {
-                    if (panel.classList.contains('active') && !wrapper.contains(e.target)) {
-                        panel.classList.remove('active');
-                        bell.setAttribute('aria-expanded', 'false');
-                    }
-                });
+                    document.addEventListener('click', function (e: MouseEvent) {
+                        if (panel.classList.contains('active') && !wrapper.contains(e.target)) {
+                            panel.classList.remove('active');
+                            bell.setAttribute('aria-expanded', 'false');
+                        }
+                    });
 
-                document.addEventListener('keydown', function (e) {
-                    if (e.key === 'Escape' && panel.classList.contains('active')) {
-                        panel.classList.remove('active');
-                        bell.setAttribute('aria-expanded', 'false');
-                    }
-                });
-            })();
+                    document.addEventListener('keydown', function (e: KeyboardEvent) {
+                        if (e.key === 'Escape' && panel.classList.contains('active')) {
+                            panel.classList.remove('active');
+                            bell.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+                }
+            });
         </script>
     </form>
 </body>
