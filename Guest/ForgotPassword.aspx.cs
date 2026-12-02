@@ -1,6 +1,8 @@
 using System;
+using System.IO;
 using System.Web;
 using System.Web.Caching;
+using System.Web.Hosting;
 using System.Web.UI;
 using MySql.Data.MySqlClient;
 using TransitOPS_net.Data;
@@ -54,11 +56,16 @@ namespace TransitOPS_net.Guest
 
                         // Email is optional in this project. Locally we surface the
                         // link so the flow can be tested end to end.
-                        if (!sent && Request.IsLocal)
+                        if (!sent)
                         {
-                            lnkReset.NavigateUrl = resetUrl;
-                            lnkReset.Text = "Open password reset link \u2192";
-                            pnlDevLink.Visible = true;
+                            LogSendFailure(sendError);
+
+                            if (Request.IsLocal)
+                            {
+                                lnkReset.NavigateUrl = resetUrl;
+                                lnkReset.Text = "Open password reset link \u2192";
+                                pnlDevLink.Visible = true;
+                            }
                         }
                     }
                 }
@@ -138,6 +145,25 @@ namespace TransitOPS_net.Guest
         {
             lblError.Text = message;
             lblError.Visible = true;
+        }
+
+        private static void LogSendFailure(string error)
+        {
+            try
+            {
+                string directory = HostingEnvironment.MapPath("~/App_Data");
+                if (string.IsNullOrEmpty(directory)) return;
+
+                Directory.CreateDirectory(directory);
+                File.AppendAllText(
+                    Path.Combine(directory, "errors.log"),
+                    string.Format("[{0:u}] Password reset email failed: {1}{2}",
+                        DateTime.UtcNow, error, Environment.NewLine));
+            }
+            catch
+            {
+                // Diagnostics must never break the request.
+            }
         }
     }
 }
