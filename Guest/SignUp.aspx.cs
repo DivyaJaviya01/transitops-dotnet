@@ -41,9 +41,15 @@ namespace TransitOPS_net.Guest
                 return;
             }
 
-            if (password.Length < 6)
+            if (fullName.Length > 150 || email.Length > 150)
             {
-                ShowError("Password must be at least 6 characters.");
+                ShowError("Full Name and Email must be 150 characters or fewer.");
+                return;
+            }
+
+            if (password.Length < 8)
+            {
+                ShowError("Password must be at least 8 characters.");
                 return;
             }
 
@@ -91,12 +97,9 @@ namespace TransitOPS_net.Guest
             using (var cmd = new MySqlCommand(sql, conn))
             {
                 cmd.Parameters.AddWithValue("@email", email);
-                using (var rdr = cmd.ExecuteReader())
-                {
-                    if (rdr.Read()) return true;
-                }
+                object result = cmd.ExecuteScalar();
+                return result != null && result != DBNull.Value && Convert.ToInt32(result) > 0;
             }
-            return false;
         }
 
         private static void InsertUser(string fullName, string email, string passwordHash, string role)
@@ -111,7 +114,6 @@ namespace TransitOPS_net.Guest
                 cmd.Parameters.AddWithValue("@email", email);
                 cmd.Parameters.AddWithValue("@passwordHash", passwordHash);
                 cmd.Parameters.AddWithValue("@role", role);
-                conn.Open();
                 cmd.ExecuteNonQuery();
             }
         }

@@ -76,8 +76,9 @@ body { margin: 0; padding: 0; overflow: hidden; }
 
           <div class="form-group">
             <label>Password</label>
-            <asp:TextBox ID="txtPassword" runat="server" TextMode="Password" placeholder="Minimum 6 characters"></asp:TextBox>
+            <asp:TextBox ID="txtPassword" runat="server" TextMode="Password" placeholder="Minimum 8 characters"></asp:TextBox>
             <asp:RequiredFieldValidator ID="rfvPassword" runat="server" ControlToValidate="txtPassword" ErrorMessage="Password is required." Display="Dynamic" ForeColor="#b91c1c" Font-Size="12px" />
+            <asp:RegularExpressionValidator ID="revPasswordLength" runat="server" ControlToValidate="txtPassword" ValidationExpression="^.{8,}$" ErrorMessage="Password must be at least 8 characters." Display="Dynamic" ForeColor="#b91c1c" Font-Size="12px" />
           </div>
 
           <div class="form-group">

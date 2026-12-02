@@ -1,12 +1,14 @@
 using System;
 using System.Security.Cryptography;
-using System.Linq;
 
 namespace TransitOPS_net.Helpers
 {
     public static class PasswordHelper
     {
-        public const int Iterations = 10000;
+        // OWASP-style PBKDF2-HMAC-SHA256 work factor. Existing stored hashes
+        // keep their own iteration count, so raising this does not invalidate
+        // accounts created before this change.
+        public const int Iterations = 210000;
 
         public static string Hash(string password)
         {
@@ -36,8 +38,24 @@ namespace TransitOPS_net.Helpers
             using (var derive = new Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA256))
             {
                 byte[] actualHash = derive.GetBytes(20);
-                return actualHash.Length == expectedHash.Length && actualHash.SequenceEqual(expectedHash);
+                return FixedTimeEquals(actualHash, expectedHash);
             }
+        }
+
+        /// <summary>
+        /// Constant-time comparison so verification time does not leak how many
+        /// leading bytes of the hash matched.
+        /// </summary>
+        private static bool FixedTimeEquals(byte[] left, byte[] right)
+        {
+            if (left == null || right == null || left.Length != right.Length) return false;
+
+            int difference = 0;
+            for (int i = 0; i < left.Length; i++)
+            {
+                difference |= left[i] ^ right[i];
+            }
+            return difference == 0;
         }
     }
 }

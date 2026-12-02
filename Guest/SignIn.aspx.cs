@@ -1,4 +1,6 @@
 using System;
+using System.Web;
+using System.Web.Caching;
 using System.Web.UI;
 using MySql.Data.MySqlClient;
 using TransitOPS_net.Data;
@@ -8,6 +10,46 @@ namespace TransitOPS_net.Guest
 {
     public partial class SignIn : System.Web.UI.Page
     {
+        private const int MaxFailedAttempts = 5;
+        private static readonly TimeSpan LockoutWindow = TimeSpan.FromMinutes(5);
+
+        private static string AttemptKey(string email)
+        {
+            string ip = HttpContext.Current != null ? HttpContext.Current.Request.UserHostAddress : string.Empty;
+            return "transitops|login|" + (email ?? string.Empty) + "|" + ip;
+        }
+
+        private static bool IsLockedOut(string email)
+        {
+            object value = HttpRuntime.Cache[AttemptKey(email)];
+            return value is DateTime lockedUntil && lockedUntil > DateTime.UtcNow;
+        }
+
+        private static void RegisterFailure(string email)
+        {
+            string counterKey = AttemptKey(email) + "|count";
+            int count = (HttpRuntime.Cache[counterKey] as int?) ?? 0;
+            count++;
+
+            if (count >= MaxFailedAttempts)
+            {
+                DateTime expiry = DateTime.UtcNow.Add(LockoutWindow);
+                HttpRuntime.Cache.Insert(AttemptKey(email), expiry, null, expiry, Cache.NoSlidingExpiration);
+                HttpRuntime.Cache.Remove(counterKey);
+            }
+            else
+            {
+                DateTime expiry = DateTime.UtcNow.Add(LockoutWindow);
+                HttpRuntime.Cache.Insert(counterKey, count, null, expiry, Cache.NoSlidingExpiration);
+            }
+        }
+
+        private static void ClearFailures(string email)
+        {
+            HttpRuntime.Cache.Remove(AttemptKey(email));
+            HttpRuntime.Cache.Remove(AttemptKey(email) + "|count");
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (IsPostBack) return;
@@ -24,7 +66,7 @@ namespace TransitOPS_net.Guest
             object role = Session["UserRole"];
             if (role != null)
             {
-                Response.Redirect(GetHomeUrl(role.ToString()), false);
+                Response.Redirect(AuthHelper.GetHomeUrl(role.ToString()), false);
                 Context.ApplicationInstance.CompleteRequest();
             }
         }
@@ -49,6 +91,12 @@ namespace TransitOPS_net.Guest
                 return;
             }
 
+            if (IsLockedOut(email))
+            {
+                ShowError("Too many failed attempts. Please try again in a few minutes.");
+                return;
+            }
+
             string fullName;
             string role;
 
@@ -56,6 +104,7 @@ namespace TransitOPS_net.Guest
             {
                 if (!TryAuthenticate(email, password, out fullName, out role))
                 {
+                    RegisterFailure(email);
                     ShowError("Invalid email or password.");
                     return;
                 }
@@ -66,12 +115,14 @@ namespace TransitOPS_net.Guest
                 return;
             }
 
+            ClearFailures(email);
             Session.Clear();
             Session["UserEmail"] = email;
             Session["UserFullName"] = fullName;
             Session["UserRole"] = role;
+            Session["Username"] = fullName;
 
-            Response.Redirect(GetHomeUrl(role), false);
+            Response.Redirect(AuthHelper.GetHomeUrl(role), false);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -101,24 +152,6 @@ namespace TransitOPS_net.Guest
 
                     return PasswordHelper.Verify(password, storedHash);
                 }
-            }
-        }
-
-        private static string GetHomeUrl(string role)
-        {
-            switch (role)
-            {
-                case "FleetManager":
-                    return "~/FleetManager/Vehicles.aspx";
-                case "Dispatcher":
-                    return "~/Dispatcher/Trips.aspx";
-                case "SafetyOfficer":
-                    return "~/SafetyOfficer/Drivers.aspx";
-                case "FinancialAnalyst":
-                    return "~/FinancialAnalyst/FuelExpenses.aspx";
-                case "Admin":
-                default:
-                    return "~/Admin/Dashboard.aspx";
             }
         }
 

@@ -11,6 +11,23 @@ namespace TransitOPS_net
         protected global::System.Web.UI.WebControls.ContentPlaceHolder TitleContent;
         protected global::System.Web.UI.WebControls.ContentPlaceHolder head;
         protected global::System.Web.UI.HtmlControls.HtmlForm form1;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor navDashboard;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor navVehicles;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor navDrivers;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor navTrips;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor navExpenses;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor navMaintenance;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor navReports;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor navAnalytics;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor navSettings;
+        protected global::System.Web.UI.WebControls.Label lblNotifBadge;
+        protected global::System.Web.UI.WebControls.Label lblPanelCount;
+        protected global::System.Web.UI.WebControls.LinkButton btnMarkAllRead;
+        protected global::System.Web.UI.WebControls.Repeater rptNotifications;
+        protected global::System.Web.UI.WebControls.Panel pnlNoNotifications;
+        protected global::System.Web.UI.WebControls.Label userNameLiteral;
+        protected global::System.Web.UI.WebControls.Panel pnlAccessDenied;
+        protected global::System.Web.UI.WebControls.Label lblAccessDenied;
         protected global::System.Web.UI.WebControls.ContentPlaceHolder ContentPlaceHolder1;
     }
 }
