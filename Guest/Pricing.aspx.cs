@@ -51,7 +51,7 @@ namespace TransitOPS_net.Guest
                 {
                     Name = "Starter",
                     Description = "For small fleets getting off the spreadsheet.",
-                    Price = "$49",
+                    Price = "₹3999",
                     Period = "per month",
                     CtaText = "Start Free Trial",
                     TargetUrl = "~/Guest/SignUp.aspx",
@@ -70,7 +70,7 @@ namespace TransitOPS_net.Guest
                 {
                     Name = "Growth",
                     Description = "For operations teams running the daily grind.",
-                    Price = "$129",
+                    Price = "₹9999",
                     Period = "per month",
                     CtaText = "Start Free Trial",
                     TargetUrl = "~/Guest/SignUp.aspx",
