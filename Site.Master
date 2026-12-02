@@ -56,53 +56,45 @@
         </div>
         <script src='<%= ResolveUrl("~/Scripts/app.js") %>'></script>
 <script>
-    // Search bar functionality in the admin navbar
+    // Client-side search for GridViews on content pages
     document.addEventListener('DOMContentLoaded', function () {
-        var searchInput = document.querySelector('.search-bar input');
-        if (!searchInput) return;
+        // Define grid IDs and column indices to search
+        // Only activate grids that exist on the current page
+        var grids = [
+            { gridId: 'gvTrips', columnIndices: [0, 1, 2, 3, 4, 5] },
+            { gridId: 'gvDrivers', columnIndices: [0, 1, 2, 3, 4] },
+            { gridId: 'gvVehicles', columnIndices: [0, 1, 2, 3] },
+            { gridId: 'gvExpenses', columnIndices: [0, 1, 2, 3, 4] }
+        ];
 
-        // Clear search on Escape
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') {
-                searchInput.value = '';
-                searchInput.dispatchEvent(new Event('keyup'));
-            }
-        });
+        grids.forEach(function (gridInfo) {
+            var grid = document.getElementById(gridInfo.gridId);
+            if (!grid) return;
 
-        // Hide search results when clicking outside
-        document.addEventListener('click', function (e) {
-            if (!searchInput.contains(e.target)) {
-                searchInput.value = '';
-                searchInput.dispatchEvent(new Event('keyup'));
-            }
-        });
+            var input = document.getElementById(gridInfo.gridId + 'Search');
+            if (!input) return;
 
-        // Show/hide search results based on input
-        // IMPORTANT: call e.preventDefault() so pressing Enter in the search
-        // field does NOT submit the form (which would cause a postback / CSV export).
-        searchInput.addEventListener('keyup', function (e) {
-            e.preventDefault();
-
-            var term = this.value.trim().toLowerCase();
-            if (term === '') {
-                // Show all content when search is empty
-                document.querySelectorAll('.to-nav-link, .menu-item, .sidebar-menu a').forEach(function (el) {
-                    el.style.display = '';
-                });
-                return;
-            }
-
-            // Hide all links first
-            document.querySelectorAll('.to-nav-link, .menu-item, .sidebar-menu a').forEach(function (el) {
-                el.style.display = 'none';
-            });
-
-            // Show matching links
-            document.querySelectorAll('.to-nav-link, .menu-item, .sidebar-menu a').forEach(function (el) {
-                var text = el.textContent || el.innerText;
-                if (text.toLowerCase().indexOf(term) !== -1) {
-                    el.style.display = '';
+            input.addEventListener('keyup', function (e) {
+                var term = this.value.trim().toLowerCase();
+                var rows = grid.querySelectorAll('tr');
+                if (term === '') {
+                    rows.forEach(function (row) { row.style.display = ''; });
+                    return;
                 }
+                rows.forEach(function (row) {
+                    row.style.display = 'none';
+                    for (var ci = 0; ci < gridInfo.columnIndices.length; ci++) {
+                        var idx = gridInfo.columnIndices[ci];
+                        var cells = row.querySelectorAll('td, th');
+                        if (idx < cells.length) {
+                            var cellText = cells[idx].textContent || cells[idx].innerText;
+                            if (cellText.toLowerCase().indexOf(term) !== -1) {
+                                row.style.display = '';
+                                break;
+                            }
+                        }
+                    }
+                });
             });
         });
     });
