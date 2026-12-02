@@ -158,6 +158,13 @@ namespace TransitOPS_net.FleetManager
                 return;
             }
 
+            if (estimatedEnd < startDate)
+            {
+                lblModalError.Text = "Estimated completion date cannot be before start date.";
+                lblModalError.Visible = true;
+                return;
+            }
+
             string vehicleName = ddlVehicle.SelectedItem.Text.Split('(')[0].Trim();
             string serviceType = ddlType.SelectedValue;
 
@@ -230,11 +237,48 @@ namespace TransitOPS_net.FleetManager
                     }
                     else if (e.CommandName == "DeleteLog")
                     {
+                        int vehicleId = 0;
+                        string logStatus = string.Empty;
+                        using (var selectCmd = new MySqlCommand("SELECT VehicleId, Status FROM MaintenanceLogs WHERE Id = @id", conn))
+                        {
+                            selectCmd.Parameters.AddWithValue("@id", id);
+                            using (var rdr = selectCmd.ExecuteReader())
+                            {
+                                if (rdr.Read())
+                                {
+                                    vehicleId = Convert.ToInt32(rdr["VehicleId"]);
+                                    logStatus = rdr["Status"].ToString();
+                                }
+                            }
+                        }
+
+                        if (vehicleId == 0) return;
+
                         using (var cmd = new MySqlCommand("DELETE FROM MaintenanceLogs WHERE Id = @id", conn))
                         {
                             cmd.Parameters.AddWithValue("@id", id);
                             cmd.ExecuteNonQuery();
                         }
+
+                        if (string.Equals(logStatus, "Active", StringComparison.OrdinalIgnoreCase))
+                        {
+                            int remainingActive = 0;
+                            using (var countCmd = new MySqlCommand("SELECT COUNT(*) FROM MaintenanceLogs WHERE VehicleId = @vid AND Status = 'Active'", conn))
+                            {
+                                countCmd.Parameters.AddWithValue("@vid", vehicleId);
+                                remainingActive = Convert.ToInt32(countCmd.ExecuteScalar());
+                            }
+
+                            if (remainingActive == 0)
+                            {
+                                using (var vehicleCmd = new MySqlCommand("UPDATE Vehicles SET Status = 'Available' WHERE Id = @vid AND Status = 'InShop'", conn))
+                                {
+                                    vehicleCmd.Parameters.AddWithValue("@vid", vehicleId);
+                                    vehicleCmd.ExecuteNonQuery();
+                                }
+                            }
+                        }
+
                         ShowToast("Maintenance entry deleted.", true);
                     }
                 }
