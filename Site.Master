@@ -114,6 +114,7 @@
             }
 
             input.addEventListener('keyup', function (e) {
+                e.preventDefault();
                 var term = this.value.trim().toLowerCase();
                 var rows = grid.querySelectorAll('tr');
                 if (term === '') {
@@ -122,15 +123,13 @@
                 }
                 rows.forEach(function (row) {
                     row.style.display = 'none';
-                    for (var ci = 0; ci < gridInfo.columnIndices.length; ci++) {
-                        var idx = gridInfo.columnIndices[ci];
-                        var cells = row.querySelectorAll('td, th');
-                        if (idx < cells.length) {
-                            var cellText = cells[idx].textContent || cells[idx].innerText;
-                            if (cellText.toLowerCase().indexOf(term) !== -1) {
-                                row.style.display = '';
-                                break;
-                            }
+                    // Check all cells in the row for a match
+                    var cells = row.querySelectorAll('td, th');
+                    for (var i = 0; i < cells.length; i++) {
+                        var cellText = cells[i].textContent || cells[i].innerText;
+                        if (cellText.toLowerCase().indexOf(term) !== -1) {
+                            row.style.display = '';
+                            break;
                         }
                     }
                 });
