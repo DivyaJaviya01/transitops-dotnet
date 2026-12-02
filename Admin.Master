@@ -63,7 +63,7 @@
                         </button>
                     </div>
                     <div class="navbar-right">
-                        <span class="notification-wrapper" id="notificationWrapper">
+                        <div class="notification-wrapper" id="notificationWrapper">
                             <button type="button" id="btnNotifications" class="navbar-button" aria-haspopup="true" aria-expanded="false" title="Notifications">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                                 <asp:Label ID="lblNotifBadge" runat="server" CssClass="notification-badge" Visible="false" />
@@ -100,7 +100,7 @@
                                     </asp:Panel>
                                 </div>
                             </div>
-                        </span>
+                        </div>
                         <span class="navbar-divider"></span>
                         <span class="user-menu">
                             <button type="button" class="user-profile">
@@ -138,8 +138,8 @@
                     'settings': 'settings'
                 };
 
-                var menuItems = document.querySelectorAll('.menu-item[data-page]');
-                menuItems.forEach(function (a: HTMLElement) {
+                var menuItems = document.querySelectorAll<HTMLElement>('.menu-item[data-page]');
+                menuItems.forEach(function (a) {
                     var page = a.getAttribute('data-page');
                     for (var key in pageMap) {
                         if (currentPath.indexOf(key) !== -1 && pageMap[key] === page) {
@@ -154,24 +154,28 @@
                 var wrapper = document.getElementById('notificationWrapper');
 
                 if (bell && panel && wrapper) {
+                    var notificationBell = bell;
+                    var notificationPanel = panel;
+                    var notificationWrapper = wrapper;
+
                     bell.addEventListener('click', function (e: MouseEvent) {
                         e.preventDefault();
                         e.stopPropagation();
-                        var isOpen = panel.classList.toggle('active');
-                        bell.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                        var isOpen = notificationPanel.classList.toggle('active');
+                        notificationBell.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
                     });
 
                     document.addEventListener('click', function (e: MouseEvent) {
-                        if (panel.classList.contains('active') && !wrapper.contains(e.target)) {
-                            panel.classList.remove('active');
-                            bell.setAttribute('aria-expanded', 'false');
+                        if (notificationPanel.classList.contains('active') && !notificationWrapper.contains(e.target as Node)) {
+                            notificationPanel.classList.remove('active');
+                            notificationBell.setAttribute('aria-expanded', 'false');
                         }
                     });
 
                     document.addEventListener('keydown', function (e: KeyboardEvent) {
-                        if (e.key === 'Escape' && panel.classList.contains('active')) {
-                            panel.classList.remove('active');
-                            bell.setAttribute('aria-expanded', 'false');
+                        if (e.key === 'Escape' && notificationPanel.classList.contains('active')) {
+                            notificationPanel.classList.remove('active');
+                            notificationBell.setAttribute('aria-expanded', 'false');
                         }
                     });
                 }
