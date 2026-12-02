@@ -17,6 +17,8 @@ CREATE DATABASE IF NOT EXISTS transitops CHARACTER SET utf8mb4 COLLATE utf8mb4_u
 USE transitops;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS ContactMessages;
+DROP TABLE IF EXISTS Notifications;
 DROP TABLE IF EXISTS DriverDocuments;
 DROP TABLE IF EXISTS VehicleDocuments;
 DROP TABLE IF EXISTS Expenses;
@@ -38,8 +40,9 @@ CREATE TABLE Users (
     FullName     VARCHAR(150) NOT NULL,
     Email        VARCHAR(150) NOT NULL,
     PasswordHash VARCHAR(255) NOT NULL COMMENT 'Hashed only - SignUp validates min 6 chars, never stores plaintext',
-    Role         ENUM('Admin','FleetManager','Dispatcher','SafetyOfficer','FinancialAnalyst') NOT NULL,
-    CreatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Role                 ENUM('Admin','FleetManager','Dispatcher','SafetyOfficer','FinancialAnalyst') NOT NULL,
+    NotificationsEnabled TINYINT(1) NOT NULL DEFAULT 1,
+    CreatedAt            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_Users_Email UNIQUE (Email),
     INDEX idx_Users_Role (Role)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -195,6 +198,21 @@ CREATE TABLE Expenses (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- =====================================================================
+-- 7b. ContactMessages : public Guest/Contact.aspx inquiries.
+--     Created automatically by the page if the DB already exists.
+-- =====================================================================
+CREATE TABLE ContactMessages (
+    Id        INT AUTO_INCREMENT PRIMARY KEY,
+    FullName  VARCHAR(150) NOT NULL,
+    Email     VARCHAR(150) NOT NULL,
+    Company   VARCHAR(150) NULL,
+    Subject   VARCHAR(100) NULL,
+    Message   VARCHAR(2000) NOT NULL,
+    CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ContactMessages_Created (CreatedAt)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =====================================================================
 -- 8-9. Document tables : registration/insurance/fitness papers.
 --    No UI yet (TSEE scope) - schema reserved so FK design is complete.
 -- =====================================================================
@@ -222,6 +240,22 @@ CREATE TABLE DriverDocuments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- =====================================================================
+-- 10. Notifications : persistent navbar alert feed (Admin.Master)
+-- =====================================================================
+CREATE TABLE Notifications (
+    Id         INT AUTO_INCREMENT PRIMARY KEY,
+    Title      VARCHAR(150) NOT NULL,
+    Message    VARCHAR(500) NOT NULL,
+    Type       ENUM('Trip','Maintenance','Safety','Expense','System') NOT NULL DEFAULT 'System',
+    TargetRole VARCHAR(50) NULL COMMENT 'NULL = visible to all authenticated roles',
+    LinkUrl    VARCHAR(255) NULL,
+    IsRead     TINYINT(1) NOT NULL DEFAULT 0,
+    CreatedAt  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_Notifications_Read_Created (IsRead, CreatedAt),
+    INDEX idx_Notifications_Role (TargetRole)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =====================================================================
 -- 10. vw_ExpenseLedger : exactly what FinancialAnalyst/FuelExpenses.aspx
 --     renders - fuel + general expenses newest-first, per vehicle.
 -- =====================================================================
@@ -245,13 +279,15 @@ FROM Expenses e LEFT JOIN Vehicles v ON v.Id = e.VehicleId;
 -- Ids are explicit so FK references stay stable on fresh import.
 -- =====================================================================
 
--- Users : one per role (passwords are hashes of 'Pass@123', replace before demo)
+-- Users : one per role. All five passwords are 'TransitOps@2026!'
+-- Hashes are PBKDF2-SHA256, stored as "iterations|base64(salt)|base64(hash)"
+-- and are produced/verified by Helpers/PasswordHelper.cs. Never store plaintext.
 INSERT INTO Users (Id, FullName, Email, PasswordHash, Role) VALUES
-(1, 'Site Administrator', 'admin@transitops.dev',   '$2a$11$REPLACE_WITH_REAL_HASH_ADMIN',   'Admin'),
-(2, 'Fleet Manager',      'fleet@transitops.dev',   '$2a$11$REPLACE_WITH_REAL_HASH_FLEET',   'FleetManager'),
-(3, 'Dispatcher',         'dispatch@transitops.dev','$2a$11$REPLACE_WITH_REAL_HASH_DISP',    'Dispatcher'),
-(4, 'Safety Officer',     'safety@transitops.dev',  '$2a$11$REPLACE_WITH_REAL_HASH_SAFETY',  'SafetyOfficer'),
-(5, 'Finance Analyst',    'finance@transitops.dev', '$2a$11$REPLACE_WITH_REAL_HASH_FIN',     'FinancialAnalyst');
+(1, 'Site Administrator', 'admin@transitops.dev',   '10000|iv1cxAfIh7k/58glECJBeA==|pg2M72OQFrUiHCi55T9gRfQsPvM=', 'Admin'),
+(2, 'Fleet Manager',      'fleet@transitops.dev',   '10000|oUDZEAZPhy1AzyMNt5uauw==|G8zksU1gek1MvjKrEDaFckifxwQ=', 'FleetManager'),
+(3, 'Dispatcher',         'dispatch@transitops.dev','10000|OrdHzTBVdTEl5yB0xyKFag==|mtgoAMDn2+U1FnjkMCa9szcA9kM=', 'Dispatcher'),
+(4, 'Safety Officer',     'safety@transitops.dev',  '10000|3bcNDVrXpILKM/RsU7YRdQ==|kM1QOx39ei6iZD3/4olTtR7cmuk=', 'SafetyOfficer'),
+(5, 'Finance Analyst',    'finance@transitops.dev', '10000|16BPwa0jETC2wOk3ck+yEA==|wQ8Aq2Gep7V3ljsGy49x8i7FD7M=', 'FinancialAnalyst');
 
 -- Vehicles : same 8 rows as FleetManager/Vehicles.aspx seed
 INSERT INTO Vehicles (Id, RegistrationNumber, ModelName, Type, MaxLoadKg, OdometerKm, AcquisitionCost, Status, RegionHub) VALUES
@@ -320,6 +356,13 @@ INSERT INTO VehicleDocuments (Id, VehicleId, Title, DocumentType, FilePath, Expi
 INSERT INTO DriverDocuments (Id, DriverId, Title, DocumentType, FilePath) VALUES
 (1, 1, 'Rahul Verma License', 'DrivingLicense', 'uploads/drivers/1/license.pdf');
 
+-- Sample notifications matching seed data
+INSERT INTO Notifications (Id, Title, Message, Type, TargetRole, LinkUrl, IsRead, CreatedAt) VALUES
+(1, 'Trip Dispatched',        'TR-1048 (Delhi -> Chandigarh) assigned to Volvo FH16 and Rahul Verma.', 'Trip',        'Dispatcher',   '~/Dispatcher/Trips.aspx',          0, DATE_SUB(NOW(), INTERVAL 12 MINUTE)),
+(2, 'Maintenance Active',     'Ashok Leyland 3118 (DL-01-CD-9090) is In Shop for Engine Overhaul.',      'Maintenance', 'FleetManager', '~/FleetManager/Maintenance.aspx',  0, DATE_SUB(NOW(), INTERVAL 45 MINUTE)),
+(3, 'Driver Compliance Alert','Amit Patel (DL-2020-11223) is marked Suspended and license needs review.','Safety',      'SafetyOfficer','~/SafetyOfficer/Drivers.aspx',     0, DATE_SUB(NOW(), INTERVAL 2 HOUR)),
+(4, 'Draft Trip Pending',     'TR-1050 (Pune -> Nashik) is in Draft status awaiting dispatch.',         'Trip',        'Dispatcher',   '~/Dispatcher/Trips.aspx',          1, DATE_SUB(NOW(), INTERVAL 1 DAY));
+
 -- Keep AUTO_INCREMENT counters past the explicit seed Ids
 ALTER TABLE Users             AUTO_INCREMENT = 100;
 ALTER TABLE Vehicles          AUTO_INCREMENT = 100;
@@ -330,6 +373,7 @@ ALTER TABLE FuelLogs          AUTO_INCREMENT = 100;
 ALTER TABLE Expenses          AUTO_INCREMENT = 100;
 ALTER TABLE VehicleDocuments  AUTO_INCREMENT = 100;
 ALTER TABLE DriverDocuments   AUTO_INCREMENT = 100;
+ALTER TABLE Notifications     AUTO_INCREMENT = 100;
 
 -- Quick verification after import:
 -- SHOW TABLES;

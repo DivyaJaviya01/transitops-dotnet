@@ -89,10 +89,15 @@
     <Content Include="Content\site.css" />
     <Content Include="Scripts\app.js" />
     <Content Include="Scripts\chart.umd.min.js" />
+    <Content Include="Guest\Error.aspx" />
+    <Content Include="Global.asax" />
     <Content Include="Web.config" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Global.asax.cs">
+      <DependentUpon>Global.asax</DependentUpon>
+    </Compile>
     <Compile Include="Data\DBHelper.cs" />
     <Compile Include="Helpers\PasswordHelper.cs" />
     <Compile Include="Helpers\NotificationHelper.cs" />

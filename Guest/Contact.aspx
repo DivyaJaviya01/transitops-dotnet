@@ -169,6 +169,8 @@
                                 <asp:RequiredFieldValidator ID="rfvMessage" runat="server" ControlToValidate="txtMessage" ErrorMessage="Message is required." Display="Dynamic" ForeColor="Red" Font-Size="12px" />
                             </div>
 
+                            <asp:Label ID="lblError" runat="server" Visible="false" ForeColor="#b91c1c" Font-Size="13px" /> 
+
                             <asp:Button ID="btnSubmit" runat="server" Text="Send Message" CssClass="to-btn to-btn-primary to-btn-lg" OnClick="btnSubmit_Click" />
 
                             <p class="to-form-note">

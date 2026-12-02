@@ -112,7 +112,7 @@
         <div class="form-field">
           <label class="form-label">Category</label>
           <asp:DropDownList ID="ddlCategory" runat="server" CssClass="form-select">
-            <asp:ListItem Text="Permit / Tolls" Value="Permit" /><asp:ListItem Text="Insurance Renewal" Value="Insurance" /><asp:ListItem Text="Other Miscellaneous" Value="Other" />
+            <asp:ListItem Text="Permit / Tolls" Value="Permit" /><asp:ListItem Text="Insurance Renewal" Value="Insurance" /><asp:ListItem Text="Toll Charges" Value="Toll" /><asp:ListItem Text="Maintenance" Value="Maintenance" /><asp:ListItem Text="Parking" Value="Parking" /><asp:ListItem Text="Other Miscellaneous" Value="Other" />
           </asp:DropDownList>
         </div>
       </div>

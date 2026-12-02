@@ -5,15 +5,18 @@ using System.Web.UI;
 using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using TransitOPS_net.Data;
+using TransitOPS_net.Helpers;
 
 namespace TransitOPS_net.FinancialAnalyst
 {
-    public partial class FuelExpenses : Page
+    public partial class FuelExpenses : ProtectedPage
     {
         [Serializable]
         public class Expense
         {
-            public int Id { get; set; }
+            // Composite "F<id>" (FuelLogs) or "E<id>" (Expenses) so edit/delete
+            // can never target the wrong table when the two Id sequences overlap.
+            public string Id { get; set; }
             public string VehicleName { get; set; }
             public string VehicleReg { get; set; }
             public string Category { get; set; }
@@ -39,7 +42,23 @@ namespace TransitOPS_net.FinancialAnalyst
         private List<Expense> LoadLedger()
         {
             var list = new List<Expense>();
-            const string query = "SELECT EntryId, Category, Vehicle, VehicleReg, Description, ExpenseDate, Amount FROM vw_ExpenseLedger ORDER BY ExpenseDate DESC";
+            const string query = @"
+                SELECT CONCAT('F', f.Id) AS EntryKey, 'Fuel' AS Category,
+                       CONCAT(v.ModelName, ' (', v.RegistrationNumber, ')') AS Vehicle,
+                       v.RegistrationNumber AS VehicleReg,
+                       CONCAT('Diesel fill - ', COALESCE(f.GasStation, '')) AS Description,
+                       f.LogDate AS ExpenseDate, f.TotalCost AS Amount
+                FROM FuelLogs f
+                INNER JOIN Vehicles v ON v.Id = f.VehicleId
+                UNION ALL
+                SELECT CONCAT('E', e.Id) AS EntryKey, e.Category AS Category,
+                       CONCAT(COALESCE(v.ModelName, 'Unassigned'), ' (', COALESCE(v.RegistrationNumber, '-'), ')') AS Vehicle,
+                       COALESCE(v.RegistrationNumber, '') AS VehicleReg,
+                       COALESCE(e.Description, '-') AS Description,
+                       e.ExpenseDate AS ExpenseDate, e.Amount AS Amount
+                FROM Expenses e
+                LEFT JOIN Vehicles v ON v.Id = e.VehicleId
+                ORDER BY ExpenseDate DESC";
 
             using (var conn = DBHelper.GetConnection())
             using (var cmd = new MySqlCommand(query, conn))
@@ -50,7 +69,7 @@ namespace TransitOPS_net.FinancialAnalyst
                     string category = rdr["Category"].ToString();
                     list.Add(new Expense
                     {
-                        Id = Convert.ToInt32(rdr["EntryId"]),
+                        Id = rdr["EntryKey"].ToString(),
                         VehicleName = rdr["Vehicle"].ToString(),
                         VehicleReg = rdr["VehicleReg"].ToString(),
                         Category = category,
@@ -105,6 +124,13 @@ namespace TransitOPS_net.FinancialAnalyst
             lblEmpty.Visible = list.Count == 0;
         }
 
+        private void ReloadLedger()
+        {
+            Session["Expenses"] = LoadLedger();
+            BindGrid();
+            UpdateCalculator();
+        }
+
         protected void ddlInspect_Changed(object sender, EventArgs e)
         {
             UpdateCalculator();
@@ -129,42 +155,68 @@ namespace TransitOPS_net.FinancialAnalyst
 
         protected void gvExpenses_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            string key = Convert.ToString(e.CommandArgument);
+            var ex = Store.FirstOrDefault(x => x.Id == key);
+            if (ex == null) return;
+
             if (e.CommandName == "EditExpense")
             {
-                int id;
-                if (int.TryParse(e.CommandArgument.ToString(), out id))
+                SelectValueSafe(ddlExpVehicle, ex.VehicleReg);
+                ddlExpVehicle.Enabled = false;
+                txtAmount.Text = ex.Amount.ToString("F0");
+                if (!ex.IsFuel)
                 {
-                    var ex = Store.FirstOrDefault(x => x.Id == id);
-                    if (ex != null)
-                    {
-                        ddlExpVehicle.SelectedValue = ex.VehicleReg;
-                        ddlExpVehicle.Enabled = false;
-                        txtAmount.Text = ex.Amount.ToString("F0");
-                        ddlCategory.SelectedValue = ex.Category;
-                        txtDesc.Text = ex.Description == "-" ? "" : ex.Description;
-                        ViewState["EditId"] = ex.Id;
-                        lblExpenseTitle.Text = "Edit Expense Entry";
-                        btnSaveExpense.Text = "Update Expense";
-                        pnlExpense.Visible = true;
-                    }
+                    SelectValueSafe(ddlCategory, ex.Category);
                 }
+                txtDesc.Text = ex.Description == "-" ? "" : ex.Description;
+                ViewState["EditId"] = ex.Id;
+                lblExpenseTitle.Text = ex.IsFuel ? "Edit Fuel Purchase" : "Edit Expense Entry";
+                btnSaveExpense.Text = "Update";
+                pnlExpense.Visible = true;
             }
             else if (e.CommandName == "DeleteExpense")
             {
                 int id;
-                if (int.TryParse(e.CommandArgument.ToString(), out id))
+                if (int.TryParse(key.Substring(1), out id))
                 {
-                    var list = Store;
-                    list.RemoveAll(x => x.Id == id);
-                    Store = list;
-                    BindGrid();
-                    UpdateCalculator();
+                    try
+                    {
+                        using (var conn = DBHelper.GetConnection())
+                        using (var cmd = new MySqlCommand(ex.IsFuel
+                            ? "DELETE FROM FuelLogs WHERE Id = @id"
+                            : "DELETE FROM Expenses WHERE Id = @id", conn))
+                        {
+                            cmd.Parameters.AddWithValue("@id", id);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    catch (MySqlException)
+                    {
+                        // Constraint blocked the delete: keep the row and refresh anyway.
+                    }
                 }
+                ReloadLedger();
+            }
+        }
+
+        private static void SelectValueSafe(DropDownList list, string value)
+        {
+            if (list == null) return;
+            var match = list.Items.FindByValue(value ?? string.Empty);
+            if (match != null)
+            {
+                list.ClearSelection();
+                match.Selected = true;
             }
         }
 
         protected void btnFuel_Click(object sender, EventArgs e)
         {
+            ViewState["EditId"] = null;
+            FillVehicleLists();
+            ddlFuelVehicle.SelectedIndex = 0;
+            txtLiters.Text = "";
+            txtFuelCost.Text = "";
             pnlFuel.Visible = true;
         }
 
@@ -177,28 +229,43 @@ namespace TransitOPS_net.FinancialAnalyst
         {
             if (!Page.IsValid) return;
             if (string.IsNullOrEmpty(ddlFuelVehicle.SelectedValue)) return;
+
             double liters, cost;
-            if (!double.TryParse(txtLiters.Text, out liters)) return;
-            if (!double.TryParse(txtFuelCost.Text, out cost)) return;
-            var parts = ddlFuelVehicle.SelectedItem.Text.Split(new[] { " (" }, StringSplitOptions.None);
-            var list = Store;
-            int id = list.Count > 0 ? list.Max(x => x.Id) + 1 : 1;
-            list.Add(new Expense
+            if (!double.TryParse(txtLiters.Text, out liters) || liters <= 0) return;
+            if (!double.TryParse(txtFuelCost.Text, out cost) || cost < 0) return;
+
+            string reg = ddlFuelVehicle.SelectedValue;
+
+            try
             {
-                Id = id,
-                VehicleName = parts[0],
-                VehicleReg = ddlFuelVehicle.SelectedValue,
-                Category = "Fuel",
-                IsFuel = true,
-                Description = "Diesel fill - " + liters.ToString("N0") + " L",
-                ExpenseDate = DateTime.Today,
-                Amount = cost
-            });
-            Store = list;
+                const string sql = @"
+                    INSERT INTO FuelLogs (VehicleId, Liters, TotalCost, LogDate, GasStation)
+                    VALUES ((SELECT Id FROM Vehicles WHERE RegistrationNumber = @reg LIMIT 1), @liters, @cost, NOW(), 'Manual entry')";
+
+                using (var conn = DBHelper.GetConnection())
+                using (var cmd = new MySqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@reg", reg);
+                    cmd.Parameters.AddWithValue("@liters", liters);
+                    cmd.Parameters.AddWithValue("@cost", cost);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch (MySqlException)
+            {
+                return;
+            }
+
+            NotificationHelper.Add(
+                "Fuel Purchase Logged",
+                string.Format("{0:N0} L logged for {1} (${2:N0}).", liters, reg, cost),
+                "Expense",
+                "FinancialAnalyst",
+                "~/FinancialAnalyst/FuelExpenses.aspx");
+
             txtLiters.Text = ""; txtFuelCost.Text = "";
             pnlFuel.Visible = false;
-            BindGrid();
-            UpdateCalculator();
+            ReloadLedger();
         }
 
         protected void btnExpense_Click(object sender, EventArgs e)
@@ -221,47 +288,82 @@ namespace TransitOPS_net.FinancialAnalyst
         protected void btnSaveExpense_Click(object sender, EventArgs e)
         {
             if (!Page.IsValid) return;
-            if (string.IsNullOrEmpty(ddlExpVehicle.SelectedValue)) return;
             double amount;
-            if (!double.TryParse(txtAmount.Text, out amount)) return;
-            var list = Store;
-            object editId = ViewState["EditId"];
-            if (editId != null)
+            if (!double.TryParse(txtAmount.Text, out amount) || amount <= 0) return;
+
+            string description = string.IsNullOrWhiteSpace(txtDesc.Text) ? "-" : txtDesc.Text.Trim();
+            string editKey = ViewState["EditId"] as string;
+
+            try
             {
-                int id;
-                if (int.TryParse(editId.ToString(), out id))
+                using (var conn = DBHelper.GetConnection())
                 {
-                    var existing = list.FirstOrDefault(x => x.Id == id);
-                    if (existing != null)
+                    if (!string.IsNullOrEmpty(editKey))
                     {
-                        existing.Amount = amount;
-                        existing.Category = ddlCategory.SelectedValue;
-                        existing.Description = string.IsNullOrWhiteSpace(txtDesc.Text) ? "-" : txtDesc.Text.Trim();
+                        int id;
+                        if (!int.TryParse(editKey.Substring(1), out id)) return;
+
+                        if (editKey[0] == 'F')
+                        {
+                            // Fuel rows only expose the total cost for editing.
+                            using (var cmd = new MySqlCommand(
+                                "UPDATE FuelLogs SET TotalCost = @amount WHERE Id = @id", conn))
+                            {
+                                cmd.Parameters.AddWithValue("@amount", amount);
+                                cmd.Parameters.AddWithValue("@id", id);
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+                        else
+                        {
+                            using (var cmd = new MySqlCommand(@"
+                                UPDATE Expenses
+                                SET Category = @category, Amount = @amount, Description = @desc
+                                WHERE Id = @id", conn))
+                            {
+                                cmd.Parameters.AddWithValue("@category", ddlCategory.SelectedValue);
+                                cmd.Parameters.AddWithValue("@amount", amount);
+                                cmd.Parameters.AddWithValue("@desc", description);
+                                cmd.Parameters.AddWithValue("@id", id);
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (string.IsNullOrEmpty(ddlExpVehicle.SelectedValue)) return;
+
+                        const string sql = @"
+                            INSERT INTO Expenses (VehicleId, Category, Amount, ExpenseDate, Description)
+                            VALUES ((SELECT Id FROM Vehicles WHERE RegistrationNumber = @reg LIMIT 1), @category, @amount, NOW(), @desc)";
+
+                        using (var cmd = new MySqlCommand(sql, conn))
+                        {
+                            cmd.Parameters.AddWithValue("@reg", ddlExpVehicle.SelectedValue);
+                            cmd.Parameters.AddWithValue("@category", ddlCategory.SelectedValue);
+                            cmd.Parameters.AddWithValue("@amount", amount);
+                            cmd.Parameters.AddWithValue("@desc", description);
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        NotificationHelper.Add(
+                            "Expense Recorded",
+                            string.Format("{0} expense of ${1:N0} recorded for {2}.", ddlCategory.SelectedValue, amount, ddlExpVehicle.SelectedValue),
+                            "Expense",
+                            "FinancialAnalyst",
+                            "~/FinancialAnalyst/FuelExpenses.aspx");
                     }
                 }
-                ViewState["EditId"] = null;
             }
-            else
+            catch (MySqlException)
             {
-                var parts = ddlExpVehicle.SelectedItem.Text.Split(new[] { " (" }, StringSplitOptions.None);
-                int id = list.Count > 0 ? list.Max(x => x.Id) + 1 : 1;
-                list.Add(new Expense
-                {
-                    Id = id,
-                    VehicleName = parts[0],
-                    VehicleReg = ddlExpVehicle.SelectedValue,
-                    Category = ddlCategory.SelectedValue,
-                    IsFuel = false,
-                    Description = string.IsNullOrWhiteSpace(txtDesc.Text) ? "-" : txtDesc.Text.Trim(),
-                    ExpenseDate = DateTime.Today,
-                    Amount = amount
-                });
+                return;
             }
-            Store = list;
+
+            ViewState["EditId"] = null;
             txtAmount.Text = ""; txtDesc.Text = "";
             pnlExpense.Visible = false;
-            BindGrid();
-            UpdateCalculator();
+            ReloadLedger();
         }
     }
 }
