@@ -5,10 +5,11 @@ using System.Web.UI;
 using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using TransitOPS_net.Data;
+using TransitOPS_net.Helpers;
 
 namespace TransitOPS_net.FleetManager
 {
-    public partial class Vehicles : Page
+    public partial class Vehicles : ProtectedPage
     {
         [Serializable]
         public class Vehicle
@@ -50,7 +51,7 @@ namespace TransitOPS_net.FleetManager
                     list.Add(new Vehicle
                     {
                         RegistrationNumber = rdr["RegistrationNumber"].ToString(),
-                        Name = rdr["ModelName"].ToString(),
+                        Name = rdr["Name"].ToString(),
                         Type = rdr["Type"].ToString(),
                         Status = MapVehicleStatus(rdr["Status"].ToString()),
                         OdometerKm = Convert.ToDouble(rdr["OdometerKm"]),
@@ -68,6 +69,30 @@ namespace TransitOPS_net.FleetManager
             if (status == "OnTrip") return "On Trip";
             if (status == "InShop") return "In Shop";
             return status;
+        }
+
+        private static string MapVehicleStatusToDb(string status)
+        {
+            if (status == "On Trip") return "OnTrip";
+            if (status == "In Shop") return "InShop";
+            return status;
+        }
+
+        private static void SelectValueSafe(DropDownList list, string value)
+        {
+            if (list == null) return;
+            var match = list.Items.FindByValue(value ?? string.Empty);
+            if (match != null)
+            {
+                list.ClearSelection();
+                match.Selected = true;
+            }
+        }
+
+        private void Reload()
+        {
+            Store = LoadVehicles();
+            BindAll();
         }
 
         private static List<Vehicle> Seed()
@@ -153,8 +178,8 @@ namespace TransitOPS_net.FleetManager
                     txtReg.Text = v.RegistrationNumber;
                     txtReg.Enabled = false;
                     txtName.Text = v.Name;
-                    ddlNewType.SelectedValue = v.Type;
-                    ddlNewStatus.SelectedValue = v.Status;
+                    SelectValueSafe(ddlNewType, v.Type);
+                    SelectValueSafe(ddlNewStatus, v.Status);
                     txtLoad.Text = v.MaxLoadKg.ToString("F0");
                     txtOdo.Text = v.OdometerKm.ToString("F0");
                     txtCost.Text = v.AcquisitionCost.ToString("F0");
@@ -166,10 +191,20 @@ namespace TransitOPS_net.FleetManager
             }
             else if (e.CommandName == "DeleteVehicle")
             {
-                var list = Store;
-                list.RemoveAll(x => x.RegistrationNumber == reg);
-                Store = list;
-                BindAll();
+                try
+                {
+                    using (var conn = DBHelper.GetConnection())
+                    using (var cmd = new MySqlCommand("DELETE FROM Vehicles WHERE RegistrationNumber = @reg", conn))
+                    {
+                        cmd.Parameters.AddWithValue("@reg", reg);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                catch (MySqlException)
+                {
+                    // Row is referenced by trips/maintenance; leave it in place.
+                }
+                Reload();
             }
         }
 
@@ -198,45 +233,80 @@ namespace TransitOPS_net.FleetManager
         protected void btnSave_Click(object sender, EventArgs e)
         {
             if (!Page.IsValid) return;
-            var list = Store;
+
             double load, odo, cost;
             double.TryParse(txtLoad.Text, out load);
             double.TryParse(txtOdo.Text, out odo);
             double.TryParse(txtCost.Text, out cost);
+
             string editReg = ViewState["EditReg"] as string;
-            if (!string.IsNullOrEmpty(editReg))
+            string name = txtName.Text.Trim();
+            string type = ddlNewType.SelectedValue;
+            string status = MapVehicleStatusToDb(ddlNewStatus.SelectedValue);
+
+            try
             {
-                var existing = list.FirstOrDefault(x => x.RegistrationNumber == editReg);
-                if (existing != null)
+                using (var conn = DBHelper.GetConnection())
                 {
-                    existing.Name = txtName.Text.Trim();
-                    existing.Type = ddlNewType.SelectedValue;
-                    existing.Status = ddlNewStatus.SelectedValue;
-                    existing.MaxLoadKg = load;
-                    existing.OdometerKm = odo;
-                    existing.AcquisitionCost = cost;
+                    if (!string.IsNullOrEmpty(editReg))
+                    {
+                        const string updateSql = @"
+                            UPDATE Vehicles
+                            SET ModelName = @name, Type = @type, Status = @status,
+                                MaxLoadKg = @load, OdometerKm = @odo, AcquisitionCost = @cost,
+                                UpdatedAt = NOW()
+                            WHERE RegistrationNumber = @reg";
+
+                        using (var cmd = new MySqlCommand(updateSql, conn))
+                        {
+                            cmd.Parameters.AddWithValue("@name", name);
+                            cmd.Parameters.AddWithValue("@type", type);
+                            cmd.Parameters.AddWithValue("@status", status);
+                            cmd.Parameters.AddWithValue("@load", load);
+                            cmd.Parameters.AddWithValue("@odo", odo);
+                            cmd.Parameters.AddWithValue("@cost", cost);
+                            cmd.Parameters.AddWithValue("@reg", editReg);
+                            cmd.ExecuteNonQuery();
+                        }
+                        ViewState["EditReg"] = null;
+                    }
+                    else
+                    {
+                        string reg = txtReg.Text.Trim();
+                        const string insertSql = @"
+                            INSERT INTO Vehicles (RegistrationNumber, ModelName, Type, Status, MaxLoadKg, OdometerKm, AcquisitionCost)
+                            VALUES (@reg, @name, @type, @status, @load, @odo, @cost)";
+
+                        using (var cmd = new MySqlCommand(insertSql, conn))
+                        {
+                            cmd.Parameters.AddWithValue("@reg", reg);
+                            cmd.Parameters.AddWithValue("@name", name);
+                            cmd.Parameters.AddWithValue("@type", type);
+                            cmd.Parameters.AddWithValue("@status", status);
+                            cmd.Parameters.AddWithValue("@load", load);
+                            cmd.Parameters.AddWithValue("@odo", odo);
+                            cmd.Parameters.AddWithValue("@cost", cost);
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        NotificationHelper.Add(
+                            "Vehicle Added",
+                            string.Format("{0} ({1}) added to fleet as {2}.", name, reg, ddlNewStatus.SelectedValue),
+                            "System",
+                            "FleetManager",
+                            "~/FleetManager/Vehicles.aspx");
+                    }
                 }
-                ViewState["EditReg"] = null;
             }
-            else
+            catch (MySqlException)
             {
-                if (list.Any(x => x.RegistrationNumber.Equals(txtReg.Text.Trim(), StringComparison.OrdinalIgnoreCase)))
-                    return;
-                list.Add(new Vehicle
-                {
-                    RegistrationNumber = txtReg.Text.Trim(),
-                    Name = txtName.Text.Trim(),
-                    Type = ddlNewType.SelectedValue,
-                    Status = ddlNewStatus.SelectedValue,
-                    MaxLoadKg = load,
-                    OdometerKm = odo,
-                    AcquisitionCost = cost
-                });
+                // Duplicate registration or invalid value: keep modal open so the user can correct it.
+                return;
             }
-            Store = list;
+
             txtReg.Text = ""; txtName.Text = ""; txtLoad.Text = "0"; txtOdo.Text = "0"; txtCost.Text = "0";
             pnlAdd.Visible = false;
-            BindAll();
+            Reload();
         }
 
         protected string GetBadgeClass(object status)

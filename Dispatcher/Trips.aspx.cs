@@ -5,10 +5,11 @@ using System.Web.UI;
 using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using TransitOPS_net.Data;
+using TransitOPS_net.Helpers;
 
 namespace TransitOPS_net.Dispatcher
 {
-    public partial class Trips : Page
+    public partial class Trips : ProtectedPage
     {
         [Serializable]
         public class Trip
@@ -61,9 +62,9 @@ namespace TransitOPS_net.Dispatcher
                         TripCode = rdr["TripCode"].ToString(),
                         Source = rdr["SourceLocation"].ToString(),
                         Destination = rdr["DestinationLocation"].ToString(),
-                        CargoWeightKg = Convert.ToDouble(rdr["CargoWeightKg"]),
-                        PlannedKm = Convert.ToDouble(rdr["PlannedKm"]),
-                        ActualKm = rdr["ActualKm"] == null ? 0 : Convert.ToDouble(rdr["ActualKm"]),
+                        CargoWeightKg = rdr["CargoWeightKg"] == DBNull.Value ? 0 : Convert.ToDouble(rdr["CargoWeightKg"]),
+                        PlannedKm = rdr["PlannedKm"] == DBNull.Value ? 0 : Convert.ToDouble(rdr["PlannedKm"]),
+                        ActualKm = rdr["ActualKm"] == DBNull.Value ? 0 : Convert.ToDouble(rdr["ActualKm"]),
                         VehicleName = rdr["VehicleName"].ToString(),
                         VehicleReg = rdr["VehicleReg"].ToString(),
                         DriverName = rdr["DriverName"].ToString(),
@@ -106,34 +107,89 @@ namespace TransitOPS_net.Dispatcher
             lblEmpty.Visible = list.Count == 0;
         }
 
+        private void Reload()
+        {
+            Store = LoadTrips();
+            BindGrid();
+        }
+
         protected void gvTrips_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             string code = e.CommandArgument.ToString();
             var list = Store;
             var t = list.FirstOrDefault(x => x.TripCode == code);
             if (t == null) return;
-            if (e.CommandName == "Dispatch" && t.Status == "Draft")
+
+            try
             {
-                t.Status = "Dispatched";
+                using (var conn = DBHelper.GetConnection())
+                {
+                    if (e.CommandName == "Dispatch" && t.Status == "Draft")
+                    {
+                        using (var cmd = new MySqlCommand(@"
+                            UPDATE Trips SET Status = 'Dispatched', DepartureTime = NOW() WHERE TripCode = @code;
+                            UPDATE Vehicles SET Status = 'OnTrip' WHERE Id = (SELECT VehicleId FROM Trips WHERE TripCode = @code);
+                            UPDATE Drivers SET Status = 'OnTrip' WHERE Id = (SELECT DriverId FROM Trips WHERE TripCode = @code);", conn))
+                        {
+                            cmd.Parameters.AddWithValue("@code", code);
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        NotificationHelper.Add(
+                            "Trip Dispatched",
+                            string.Format("{0} ({1} -> {2}) dispatched with {3} ({4}).", t.TripCode, t.Source, t.Destination, t.DriverName, t.VehicleName),
+                            "Trip",
+                            "Dispatcher",
+                            "~/Dispatcher/Trips.aspx");
+                    }
+                    else if (e.CommandName == "OpenComplete" && t.Status == "Dispatched")
+                    {
+                        hfTrip.Value = code;
+                        txtActualKm.Text = t.PlannedKm.ToString("F0");
+                        txtFuel.Text = "";
+                        pnlComplete.Visible = true;
+                        return;
+                    }
+                    else if (e.CommandName == "CancelTrip" && (t.Status == "Draft" || t.Status == "Dispatched"))
+                    {
+                        using (var cmd = new MySqlCommand(@"
+                            UPDATE Trips SET Status = 'Cancelled' WHERE TripCode = @code;
+                            UPDATE Vehicles SET Status = 'Available'
+                                WHERE Id = (SELECT VehicleId FROM Trips WHERE TripCode = @code)
+                                  AND Status = 'OnTrip'
+                                  AND NOT EXISTS (SELECT 1 FROM Trips x WHERE x.VehicleId = Vehicles.Id AND x.Status = 'Dispatched' AND x.TripCode <> @code);
+                            UPDATE Drivers SET Status = 'Available'
+                                WHERE Id = (SELECT DriverId FROM Trips WHERE TripCode = @code)
+                                  AND Status = 'OnTrip'
+                                  AND NOT EXISTS (SELECT 1 FROM Trips x WHERE x.DriverId = Drivers.Id AND x.Status = 'Dispatched' AND x.TripCode <> @code);", conn))
+                        {
+                            cmd.Parameters.AddWithValue("@code", code);
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        NotificationHelper.Add(
+                            "Trip Cancelled",
+                            string.Format("{0} ({1} -> {2}) was cancelled.", t.TripCode, t.Source, t.Destination),
+                            "Trip",
+                            "Dispatcher",
+                            "~/Dispatcher/Trips.aspx");
+                    }
+                    else if (e.CommandName == "DeleteTrip" && t.Status == "Draft")
+                    {
+                        using (var cmd = new MySqlCommand("DELETE FROM Trips WHERE TripCode = @code AND Status = 'Draft'", conn))
+                        {
+                            cmd.Parameters.AddWithValue("@code", code);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                }
             }
-            else if (e.CommandName == "OpenComplete" && t.Status == "Dispatched")
+            catch (MySqlException)
             {
-                hfTrip.Value = code;
-                txtActualKm.Text = t.PlannedKm.ToString();
-                txtFuel.Text = "";
-                pnlComplete.Visible = true;
-                return;
+                // Keep the grid consistent even if a constraint blocks the change.
             }
-            else if (e.CommandName == "CancelTrip" && (t.Status == "Draft" || t.Status == "Dispatched"))
-            {
-                t.Status = "Cancelled";
-            }
-            else if (e.CommandName == "DeleteTrip" && t.Status == "Draft")
-            {
-                list.Remove(t);
-            }
-            Store = list;
-            BindGrid();
+
+            Reload();
         }
 
         protected void btnNewTrip_Click(object sender, EventArgs e)
@@ -148,7 +204,7 @@ namespace TransitOPS_net.Dispatcher
                 {
                     string vehicleName = rdr["ModelName"].ToString();
                     string registrationNumber = rdr["RegistrationNumber"].ToString();
-                    ddlVehicle.Items.Add(new ListItem(vehicleName + " (" + registrationNumber + ")", vehicleName + "|" + registrationNumber));
+                    ddlVehicle.Items.Add(new ListItem(vehicleName + " (" + registrationNumber + ")", rdr["Id"].ToString()));
                 }
             }
 
@@ -160,7 +216,7 @@ namespace TransitOPS_net.Dispatcher
             {
                 while (rdr.Read())
                 {
-                    ddlDriver.Items.Add(new ListItem(rdr["FullName"].ToString(), rdr["FullName"].ToString()));
+                    ddlDriver.Items.Add(new ListItem(rdr["FullName"].ToString(), rdr["Id"].ToString()));
                 }
             }
 
@@ -175,30 +231,63 @@ namespace TransitOPS_net.Dispatcher
         protected void btnCreate_Click(object sender, EventArgs e)
         {
             if (!Page.IsValid) return;
-            if (string.IsNullOrEmpty(ddlVehicle.SelectedValue) || string.IsNullOrEmpty(ddlDriver.SelectedValue)) return;
+
+            int vehicleId, driverId;
+            if (!int.TryParse(ddlVehicle.SelectedValue, out vehicleId) || vehicleId <= 0) return;
+            if (!int.TryParse(ddlDriver.SelectedValue, out driverId) || driverId <= 0) return;
+
             double cargo, dist;
             if (!double.TryParse(txtCargo.Text, out cargo) || cargo <= 0) return;
             if (!double.TryParse(txtDist.Text, out dist) || dist <= 0) return;
-            var parts = ddlVehicle.SelectedValue.Split('|');
-            var list = Store;
-            int n = 1051 + list.Count;
-            list.Add(new Trip
+
+            string source = txtSource.Text.Trim();
+            string destination = txtDest.Text.Trim();
+            string vehicleName = ddlVehicle.SelectedItem.Text.Split(new[] { " (" }, StringSplitOptions.None)[0];
+            string driverName = ddlDriver.SelectedItem.Text;
+            string code;
+
+            try
             {
-                TripCode = "TR-" + n,
-                Source = txtSource.Text.Trim(),
-                Destination = txtDest.Text.Trim(),
-                CargoWeightKg = cargo,
-                PlannedKm = dist,
-                ActualKm = 0,
-                VehicleName = parts[0],
-                VehicleReg = parts[1],
-                DriverName = ddlDriver.SelectedValue,
-                Status = "Draft"
-            });
-            Store = list;
+                using (var conn = DBHelper.GetConnection())
+                {
+                    using (var codeCmd = new MySqlCommand(
+                        "SELECT COALESCE(MAX(CAST(SUBSTRING(TripCode, 4) AS UNSIGNED)), 1050) + 1 FROM Trips WHERE TripCode LIKE 'TR-%'", conn))
+                    {
+                        code = "TR-" + Convert.ToInt32(codeCmd.ExecuteScalar());
+                    }
+
+                    const string insertSql = @"
+                        INSERT INTO Trips (TripCode, SourceLocation, DestinationLocation, CargoWeightKg, PlannedKm, VehicleId, DriverId, Status)
+                        VALUES (@code, @source, @destination, @cargo, @dist, @vehicleId, @driverId, 'Draft')";
+
+                    using (var cmd = new MySqlCommand(insertSql, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@code", code);
+                        cmd.Parameters.AddWithValue("@source", source);
+                        cmd.Parameters.AddWithValue("@destination", destination);
+                        cmd.Parameters.AddWithValue("@cargo", cargo);
+                        cmd.Parameters.AddWithValue("@dist", dist);
+                        cmd.Parameters.AddWithValue("@vehicleId", vehicleId);
+                        cmd.Parameters.AddWithValue("@driverId", driverId);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+            }
+            catch (MySqlException)
+            {
+                return;
+            }
+
+            NotificationHelper.Add(
+                "New Trip Created",
+                string.Format("{0} ({1} -> {2}) created in Draft status for {3}.", code, source, destination, vehicleName),
+                "Trip",
+                "Dispatcher",
+                "~/Dispatcher/Trips.aspx");
+
             txtSource.Text = ""; txtDest.Text = ""; txtCargo.Text = ""; txtDist.Text = "";
             pnlNew.Visible = false;
-            BindGrid();
+            Reload();
         }
 
         protected void btnCloseComplete_Click(object sender, EventArgs e)
@@ -212,16 +301,49 @@ namespace TransitOPS_net.Dispatcher
             double km, fuel;
             if (!double.TryParse(txtActualKm.Text, out km)) return;
             if (!double.TryParse(txtFuel.Text, out fuel)) return;
-            var list = Store;
-            var t = list.FirstOrDefault(x => x.TripCode == hfTrip.Value);
-            if (t != null && t.Status == "Dispatched")
+
+            string code = hfTrip.Value;
+            if (string.IsNullOrWhiteSpace(code)) return;
+
+            try
             {
-                t.ActualKm = km;
-                t.Status = "Completed";
-                Store = list;
+                using (var conn = DBHelper.GetConnection())
+                {
+                    using (var cmd = new MySqlCommand(@"
+                        UPDATE Trips
+                        SET Status = 'Completed', ActualKm = @km, FuelConsumedLiters = @fuel, CompletionTime = NOW()
+                        WHERE TripCode = @code AND Status = 'Dispatched';
+                        UPDATE Vehicles
+                        SET Status = 'Available', OdometerKm = OdometerKm + @km
+                        WHERE Id = (SELECT VehicleId FROM Trips WHERE TripCode = @code)
+                          AND Status = 'OnTrip';
+                        UPDATE Drivers
+                        SET Status = 'Available'
+                        WHERE Id = (SELECT DriverId FROM Trips WHERE TripCode = @code)
+                          AND Status = 'OnTrip';", conn))
+                    {
+                        cmd.Parameters.AddWithValue("@km", km);
+                        cmd.Parameters.AddWithValue("@fuel", fuel);
+                        cmd.Parameters.AddWithValue("@code", code);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+
+                NotificationHelper.Add(
+                    "Trip Completed",
+                    string.Format("{0} completed with {1:N0} km and {2:N0} L fuel logged.", code, km, fuel),
+                    "Trip",
+                    "Dispatcher",
+                    "~/Dispatcher/Trips.aspx");
             }
+            catch (MySqlException)
+            {
+                return;
+            }
+
             pnlComplete.Visible = false;
-            BindGrid();
+            hfTrip.Value = string.Empty;
+            Reload();
         }
 
         protected string GetBadgeClass(object status)
@@ -235,8 +357,8 @@ namespace TransitOPS_net.Dispatcher
 
         protected string GetDistanceText(object status, object actual, object planned)
         {
-            double a = Convert.ToDouble(actual);
-            double p = Convert.ToDouble(planned);
+            double a = actual == null ? 0 : Convert.ToDouble(actual);
+            double p = planned == null ? 0 : Convert.ToDouble(planned);
             if (status.ToString() == "Completed")
                 return a.ToString("N0") + " km (actual)";
             return p.ToString("N0") + " km (planned)";

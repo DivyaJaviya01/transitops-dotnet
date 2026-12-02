@@ -4,15 +4,17 @@ using System.Linq;
 using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using TransitOPS_net.Data;
+using TransitOPS_net.Helpers;
 
 namespace TransitOPS_net.FleetManager
 {
-    public partial class Maintenance : System.Web.UI.Page
+    public partial class Maintenance : ProtectedPage
     {
+        [Serializable]
         public class MaintenanceLog
         {
-            public string Id { get; set; }
-            public string VehicleId { get; set; }
+            public int Id { get; set; }
+            public int VehicleId { get; set; }
             public string VehicleName { get; set; }
             public string Type { get; set; }
             public double Cost { get; set; }
@@ -25,6 +27,7 @@ namespace TransitOPS_net.FleetManager
         {
             if (!IsPostBack)
             {
+                PopulateVehicles();
                 Session["MaintenanceLogs"] = LoadLogs();
                 BindGrid();
             }
@@ -47,18 +50,44 @@ namespace TransitOPS_net.FleetManager
                 {
                     list.Add(new MaintenanceLog
                     {
-                        Id = rdr["Id"].ToString(),
-                        VehicleId = rdr["VehicleId"].ToString(),
+                        Id = Convert.ToInt32(rdr["Id"]),
+                        VehicleId = Convert.ToInt32(rdr["VehicleId"]),
                         VehicleName = rdr["VehicleName"].ToString(),
                         Type = rdr["ServiceType"].ToString(),
                         Cost = Convert.ToDouble(rdr["Cost"]),
                         StartDate = Convert.ToDateTime(rdr["StartDate"]),
-                        EstimatedCompletionDate = rdr["EstimatedEndDate"] == null ? DateTime.Now : Convert.ToDateTime(rdr["EstimatedEndDate"]),
+                        EstimatedCompletionDate = rdr["EstimatedEndDate"] == DBNull.Value
+                            ? DateTime.Today
+                            : Convert.ToDateTime(rdr["EstimatedEndDate"]),
                         Status = rdr["Status"].ToString()
                     });
                 }
             }
             return list;
+        }
+
+        private void PopulateVehicles()
+        {
+            ddlVehicle.Items.Clear();
+            ddlVehicle.Items.Add(new ListItem("-- Select Vehicle --", ""));
+
+            using (var conn = DBHelper.GetConnection())
+            using (var cmd = new MySqlCommand("SELECT Id, ModelName, RegistrationNumber, Status FROM Vehicles ORDER BY Id", conn))
+            using (var rdr = cmd.ExecuteReader())
+            {
+                while (rdr.Read())
+                {
+                    string text = string.Format("{0} ({1}) - {2}",
+                        rdr["ModelName"], rdr["RegistrationNumber"], rdr["Status"]);
+                    ddlVehicle.Items.Add(new ListItem(text, rdr["Id"].ToString()));
+                }
+            }
+        }
+
+        private void Reload()
+        {
+            Session["MaintenanceLogs"] = LoadLogs();
+            BindGrid();
         }
 
         private void BindGrid()
@@ -82,13 +111,14 @@ namespace TransitOPS_net.FleetManager
         {
             lblToast.Visible = false;
             lblModalError.Visible = false;
-            
+
+            PopulateVehicles();
             ddlVehicle.SelectedIndex = 0;
             ddlType.SelectedIndex = 0;
             txtCost.Text = "";
             txtStartDate.Text = "";
             txtEstCompletion.Text = "";
-            
+
             pnlModal.Visible = true;
         }
 
@@ -99,9 +129,9 @@ namespace TransitOPS_net.FleetManager
 
         protected void btnSubmit_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(ddlVehicle.SelectedValue) || 
-                string.IsNullOrWhiteSpace(txtCost.Text) || 
-                string.IsNullOrWhiteSpace(txtStartDate.Text) || 
+            if (string.IsNullOrWhiteSpace(ddlVehicle.SelectedValue) ||
+                string.IsNullOrWhiteSpace(txtCost.Text) ||
+                string.IsNullOrWhiteSpace(txtStartDate.Text) ||
                 string.IsNullOrWhiteSpace(txtEstCompletion.Text))
             {
                 lblModalError.Text = "Please fill in all fields.";
@@ -109,47 +139,113 @@ namespace TransitOPS_net.FleetManager
                 return;
             }
 
-            var logs = Session["MaintenanceLogs"] as List<MaintenanceLog>;
-            logs.Add(new MaintenanceLog
+            int vehicleId;
+            if (!int.TryParse(ddlVehicle.SelectedValue, out vehicleId) || vehicleId <= 0)
             {
-                Id = Guid.NewGuid().ToString(),
-                VehicleId = ddlVehicle.SelectedValue,
-                VehicleName = ddlVehicle.SelectedItem.Text.Split('(')[0].Trim(),
-                Type = ddlType.SelectedValue,
-                Cost = double.Parse(txtCost.Text),
-                StartDate = DateTime.Parse(txtStartDate.Text),
-                EstimatedCompletionDate = DateTime.Parse(txtEstCompletion.Text),
-                Status = "Active"
-            });
+                lblModalError.Text = "Please choose a valid vehicle.";
+                lblModalError.Visible = true;
+                return;
+            }
 
-            Session["MaintenanceLogs"] = logs;
+            double cost;
+            DateTime startDate, estimatedEnd;
+            if (!double.TryParse(txtCost.Text, out cost) || cost < 0 ||
+                !DateTime.TryParse(txtStartDate.Text, out startDate) ||
+                !DateTime.TryParse(txtEstCompletion.Text, out estimatedEnd))
+            {
+                lblModalError.Text = "Please enter a valid cost and date range.";
+                lblModalError.Visible = true;
+                return;
+            }
+
+            string vehicleName = ddlVehicle.SelectedItem.Text.Split('(')[0].Trim();
+            string serviceType = ddlType.SelectedValue;
+
+            try
+            {
+                using (var conn = DBHelper.GetConnection())
+                {
+                    const string insertSql = @"
+                        INSERT INTO MaintenanceLogs (VehicleId, ServiceType, Cost, StartDate, EstimatedEndDate, Status)
+                        VALUES (@vehicleId, @type, @cost, @start, @end, 'Active');
+                        UPDATE Vehicles SET Status = 'InShop' WHERE Id = @vehicleId;";
+
+                    using (var cmd = new MySqlCommand(insertSql, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@vehicleId", vehicleId);
+                        cmd.Parameters.AddWithValue("@type", serviceType);
+                        cmd.Parameters.AddWithValue("@cost", cost);
+                        cmd.Parameters.AddWithValue("@start", startDate);
+                        cmd.Parameters.AddWithValue("@end", estimatedEnd);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+            }
+            catch (MySqlException)
+            {
+                lblModalError.Text = "Could not schedule maintenance. Please try again.";
+                lblModalError.Visible = true;
+                return;
+            }
+
             pnlModal.Visible = false;
-            
+            NotificationHelper.Add(
+                "Maintenance Scheduled",
+                string.Format("{0} placed In Shop for {1} (Est. {2:MMM dd}).", vehicleName, serviceType, estimatedEnd),
+                "Maintenance",
+                "FleetManager",
+                "~/FleetManager/Maintenance.aspx");
+
             ShowToast("Vehicle placed in shop for maintenance successfully!", true);
-            BindGrid();
+            Reload();
         }
 
         protected void gvLogs_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            var logs = Session["MaintenanceLogs"] as List<MaintenanceLog>;
-            string id = e.CommandArgument.ToString();
-            var log = logs.FirstOrDefault(l => l.Id == id);
+            int id;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out id)) return;
 
-            if (log != null)
+            try
             {
-                if (e.CommandName == "CloseLog")
+                using (var conn = DBHelper.GetConnection())
                 {
-                    log.Status = "Closed";
-                    ShowToast("Maintenance completed. Vehicle returned to Available status.", true);
+                    if (e.CommandName == "CloseLog")
+                    {
+                        using (var cmd = new MySqlCommand(@"
+                            UPDATE MaintenanceLogs SET Status = 'Closed', EndDate = NOW() WHERE Id = @id;
+                            UPDATE Vehicles SET Status = 'Available'
+                                WHERE Id = (SELECT VehicleId FROM MaintenanceLogs WHERE Id = @id);", conn))
+                        {
+                            cmd.Parameters.AddWithValue("@id", id);
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        NotificationHelper.Add(
+                            "Maintenance Completed",
+                            "A maintenance log was closed and the vehicle returned to Available.",
+                            "Maintenance",
+                            "FleetManager",
+                            "~/FleetManager/Maintenance.aspx");
+                        ShowToast("Maintenance completed. Vehicle returned to Available status.", true);
+                    }
+                    else if (e.CommandName == "DeleteLog")
+                    {
+                        using (var cmd = new MySqlCommand("DELETE FROM MaintenanceLogs WHERE Id = @id", conn))
+                        {
+                            cmd.Parameters.AddWithValue("@id", id);
+                            cmd.ExecuteNonQuery();
+                        }
+                        ShowToast("Maintenance entry deleted.", true);
+                    }
                 }
-                else if (e.CommandName == "DeleteLog")
-                {
-                    logs.Remove(log);
-                    ShowToast("Maintenance entry deleted.", true);
-                }
-                Session["MaintenanceLogs"] = logs;
-                BindGrid();
             }
+            catch (MySqlException)
+            {
+                ShowToast("Could not update the maintenance log.", false);
+                return;
+            }
+
+            Reload();
         }
 
         private void ShowToast(string message, bool isSuccess)

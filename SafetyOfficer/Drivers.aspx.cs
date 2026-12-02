@@ -6,10 +6,11 @@ using System.Web.UI;
 using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using TransitOPS_net.Data;
+using TransitOPS_net.Helpers;
 
 namespace TransitOPS_net.SafetyOfficer
 {
-    public partial class Drivers : Page
+    public partial class Drivers : ProtectedPage
     {
         [Serializable]
         public class Driver
@@ -69,6 +70,19 @@ namespace TransitOPS_net.SafetyOfficer
             if (status == "OnTrip") return "On Trip";
             if (status == "OffDuty") return "Off Duty";
             return status;
+        }
+
+        private static string MapDriverStatusToDb(string status)
+        {
+            if (status == "On Trip") return "OnTrip";
+            if (status == "Off Duty") return "OffDuty";
+            return status;
+        }
+
+        private void Reload()
+        {
+            Store = LoadDrivers();
+            BindAll();
         }
 
         private static List<Driver> Seed()
@@ -147,10 +161,10 @@ namespace TransitOPS_net.SafetyOfficer
                     txtName.Text = d.FullName;
                     txtLicense.Text = d.LicenseNumber;
                     txtLicense.Enabled = false;
-                    ddlNewCat.SelectedValue = d.LicenseCategory;
+                    SelectValueSafe(ddlNewCat, d.LicenseCategory);
                     txtContact.Text = d.ContactNumber;
                     txtExpiry.Text = d.LicenseExpiryDate.ToString("yyyy-MM-dd");
-                    ddlNewStatus.SelectedValue = d.Status;
+                    SelectValueSafe(ddlNewStatus, d.Status);
                     txtScore.Text = d.SafetyScore.ToString();
                     ViewState["EditLicense"] = d.LicenseNumber;
                     lblFormTitle.Text = "Edit Driver";
@@ -160,10 +174,20 @@ namespace TransitOPS_net.SafetyOfficer
             }
             else if (e.CommandName == "DeleteDriver")
             {
-                var list = Store;
-                list.RemoveAll(x => x.LicenseNumber == license);
-                Store = list;
-                BindAll();
+                try
+                {
+                    using (var conn = DBHelper.GetConnection())
+                    using (var cmd = new MySqlCommand("DELETE FROM Drivers WHERE LicenseNumber = @license", conn))
+                    {
+                        cmd.Parameters.AddWithValue("@license", license);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                catch (MySqlException)
+                {
+                    // Driver is referenced by historical trips; leave the row in place.
+                }
+                Reload();
             }
         }
 
@@ -192,46 +216,92 @@ namespace TransitOPS_net.SafetyOfficer
         protected void btnSave_Click(object sender, EventArgs e)
         {
             if (!Page.IsValid) return;
-            var list = Store;
+
             DateTime expiry;
             if (!DateTime.TryParse(txtExpiry.Text, out expiry)) return;
             int score;
             if (!int.TryParse(txtScore.Text, out score)) score = 85;
             score = Math.Max(0, Math.Min(100, score));
+
+            string fullName = txtName.Text.Trim();
+            string category = ddlNewCat.SelectedValue;
+            string contact = txtContact.Text.Trim();
+            string status = MapDriverStatusToDb(ddlNewStatus.SelectedValue);
             string editLicense = ViewState["EditLicense"] as string;
-            if (!string.IsNullOrEmpty(editLicense))
+
+            try
             {
-                var existing = list.FirstOrDefault(x => x.LicenseNumber == editLicense);
-                if (existing != null)
+                using (var conn = DBHelper.GetConnection())
                 {
-                    existing.FullName = txtName.Text.Trim();
-                    existing.LicenseCategory = ddlNewCat.SelectedValue;
-                    existing.ContactNumber = txtContact.Text.Trim();
-                    existing.LicenseExpiryDate = expiry;
-                    existing.Status = ddlNewStatus.SelectedValue;
-                    existing.SafetyScore = score;
+                    if (!string.IsNullOrEmpty(editLicense))
+                    {
+                        const string updateSql = @"
+                            UPDATE Drivers
+                            SET FullName = @name, LicenseCategory = @category, ContactNumber = @contact,
+                                LicenseExpiryDate = @expiry, Status = @status, SafetyScore = @score,
+                                UpdatedAt = NOW()
+                            WHERE LicenseNumber = @license";
+
+                        using (var cmd = new MySqlCommand(updateSql, conn))
+                        {
+                            cmd.Parameters.AddWithValue("@name", fullName);
+                            cmd.Parameters.AddWithValue("@category", category);
+                            cmd.Parameters.AddWithValue("@contact", contact);
+                            cmd.Parameters.AddWithValue("@expiry", expiry);
+                            cmd.Parameters.AddWithValue("@status", status);
+                            cmd.Parameters.AddWithValue("@score", score);
+                            cmd.Parameters.AddWithValue("@license", editLicense);
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        if (status == "Suspended")
+                        {
+                            NotificationHelper.Add(
+                                "Driver Suspended",
+                                string.Format("{0} ({1}) status changed to Suspended.", fullName, editLicense),
+                                "Safety",
+                                "SafetyOfficer",
+                                "~/SafetyOfficer/Drivers.aspx");
+                        }
+                        ViewState["EditLicense"] = null;
+                    }
+                    else
+                    {
+                        string license = txtLicense.Text.Trim();
+                        const string insertSql = @"
+                            INSERT INTO Drivers (FullName, LicenseNumber, LicenseCategory, LicenseExpiryDate, ContactNumber, SafetyScore, Status)
+                            VALUES (@name, @license, @category, @expiry, @contact, @score, @status)";
+
+                        using (var cmd = new MySqlCommand(insertSql, conn))
+                        {
+                            cmd.Parameters.AddWithValue("@name", fullName);
+                            cmd.Parameters.AddWithValue("@license", license);
+                            cmd.Parameters.AddWithValue("@category", category);
+                            cmd.Parameters.AddWithValue("@expiry", expiry);
+                            cmd.Parameters.AddWithValue("@contact", contact);
+                            cmd.Parameters.AddWithValue("@score", score);
+                            cmd.Parameters.AddWithValue("@status", status);
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        NotificationHelper.Add(
+                            "Driver Added",
+                            string.Format("{0} ({1}) added to driver roster.", fullName, category),
+                            "Safety",
+                            "SafetyOfficer",
+                            "~/SafetyOfficer/Drivers.aspx");
+                    }
                 }
-                ViewState["EditLicense"] = null;
             }
-            else
+            catch (MySqlException)
             {
-                if (list.Any(x => x.LicenseNumber.Equals(txtLicense.Text.Trim(), StringComparison.OrdinalIgnoreCase)))
-                    return;
-                list.Add(new Driver
-                {
-                    FullName = txtName.Text.Trim(),
-                    LicenseNumber = txtLicense.Text.Trim(),
-                    LicenseCategory = ddlNewCat.SelectedValue,
-                    ContactNumber = txtContact.Text.Trim(),
-                    LicenseExpiryDate = expiry,
-                    Status = ddlNewStatus.SelectedValue,
-                    SafetyScore = score
-                });
+                // Duplicate license or invalid value: keep the modal open.
+                return;
             }
-            Store = list;
+
             txtName.Text = ""; txtLicense.Text = ""; txtContact.Text = ""; txtExpiry.Text = ""; txtScore.Text = "85";
             pnlAdd.Visible = false;
-            BindAll();
+            Reload();
         }
 
         protected void btnExport_Click(object sender, EventArgs e)
@@ -258,6 +328,17 @@ namespace TransitOPS_net.SafetyOfficer
             if (s == "Off Duty") return "badge-default";
             if (s == "Suspended") return "badge-danger";
             return "badge-success";
+        }
+
+        private static void SelectValueSafe(DropDownList list, string value)
+        {
+            if (list == null) return;
+            var match = list.Items.FindByValue(value ?? string.Empty);
+            if (match != null)
+            {
+                list.ClearSelection();
+                match.Selected = true;
+            }
         }
 
         protected string GetInitials(object fullName)

@@ -172,7 +172,7 @@
         <div class="form-field">
           <label class="form-label">Status</label>
           <asp:DropDownList ID="ddlNewStatus" runat="server" CssClass="form-select">
-            <asp:ListItem Text="Available" /><asp:ListItem Text="On Trip" /><asp:ListItem Text="Off Duty" />
+            <asp:ListItem Text="Available" /><asp:ListItem Text="On Trip" /><asp:ListItem Text="Off Duty" /><asp:ListItem Text="Suspended" />
           </asp:DropDownList>
         </div>
       </div>
