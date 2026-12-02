@@ -55,6 +55,54 @@
             </footer>
         </div>
         <script src='<%= ResolveUrl("~/Scripts/app.js") %>'></script>
+<script>
+    // Search bar functionality in the admin navbar
+    document.addEventListener('DOMContentLoaded', function () {
+        var searchInput = document.querySelector('.search-bar input');
+        if (!searchInput) return;
+
+        // Clear search on Escape
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                searchInput.value = '';
+                searchInput.dispatchEvent(new Event('keyup'));
+            }
+        });
+
+        // Hide search results when clicking outside
+        document.addEventListener('click', function (e) {
+            if (!searchInput.contains(e.target)) {
+                searchInput.value = '';
+                searchInput.dispatchEvent(new Event('keyup'));
+            }
+        });
+
+        // Show/hide search results based on input
+        searchInput.addEventListener('keyup', function (e) {
+            var term = this.value.trim().toLowerCase();
+            if (term === '') {
+                // Show all content when search is empty
+                document.querySelectorAll('.to-nav-link, .menu-item, .sidebar-menu a').forEach(function (el) {
+                    el.style.display = '';
+                });
+                return;
+            }
+
+            // Hide all links first
+            document.querySelectorAll('.to-nav-link, .menu-item, .sidebar-menu a').forEach(function (el) {
+                el.style.display = 'none';
+            });
+
+            // Show matching links
+            document.querySelectorAll('.to-nav-link, .menu-item, .sidebar-menu a').forEach(function (el) {
+                var text = el.textContent || el.innerText;
+                if (text.toLowerCase().indexOf(term) !== -1) {
+                    el.style.display = '';
+                }
+            });
+        });
+    });
+</script>
     </form>
 </body>
 </html>
