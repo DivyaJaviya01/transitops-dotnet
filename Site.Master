@@ -71,8 +71,47 @@
             var grid = document.getElementById(gridInfo.gridId);
             if (!grid) return;
 
+            // Create/search for the search input - if it doesn't exist, create it dynamically
             var input = document.getElementById(gridInfo.gridId + 'Search');
-            if (!input) return;
+            if (!input) {
+                // Create the search input
+                input = document.createElement('input');
+                input.type = 'text';
+                input.id = gridInfo.gridId + 'Search';
+                input.placeholder = 'Search ' + gridInfo.gridId.replace('gv', '') + '..';
+                input.className = 'search-input';
+
+                // Insert it into the page's header/actions area
+                var header = document.querySelector('.page-header-actions');
+                if (header) {
+                    var svg = document.createElement('svg');
+                    svg.width = 16;
+                    svg.height = 16;
+                    svg.viewBox = '0 0 24 24';
+                    svg.fill = 'none';
+                    svg.stroke = 'currentColor';
+                    svg.strokeWidth = 2;
+                    svg.strokeLinecap = 'round';
+                    svg.strokeLinejoin = 'round';
+                    var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', '11');
+                    circle.setAttribute('cy', '11');
+                    circle.setAttribute('r', '8');
+                    var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('x1', '21');
+                    line.setAttribute('y1', '21');
+                    line.setAttribute('x2', '16.65');
+                    line.setAttribute('y2', '16.65');
+                    svg.appendChild(circle);
+                    svg.appendChild(line);
+
+                    var searchContainer = document.createElement('div');
+                    searchContainer.className = 'search-bar';
+                    searchContainer.appendChild(svg);
+                    searchContainer.appendChild(input);
+                    header.appendChild(searchContainer);
+                }
+            }
 
             input.addEventListener('keyup', function (e) {
                 var term = this.value.trim().toLowerCase();
