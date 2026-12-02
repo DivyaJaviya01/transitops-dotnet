@@ -73,6 +73,8 @@
     <Content Include="Guest\Home.aspx" />
     <Content Include="Guest\SignIn.aspx" />
     <Content Include="Guest\SignUp.aspx" />
+    <Content Include="Guest\ForgotPassword.aspx" />
+    <Content Include="Guest\ResetPassword.aspx" />
     <Content Include="Guest\About.aspx" />
     <Content Include="Guest\Contact.aspx" />
     <Content Include="Guest\Features.aspx" />
@@ -100,6 +102,8 @@
     </Compile>
     <Compile Include="Data\DBHelper.cs" />
     <Compile Include="Helpers\PasswordHelper.cs" />
+    <Compile Include="Helpers\PasswordResetHelper.cs" />
+    <Compile Include="Services\EmailService.cs" />
     <Compile Include="Helpers\NotificationHelper.cs" />
     <Compile Include="Helpers\AuthHelper.cs" />
     <Compile Include="Site.Master.cs">
@@ -206,6 +210,20 @@
     </Compile>
     <Compile Include="Guest\SignUp.aspx.designer.cs">
       <DependentUpon>SignUp.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Guest\ForgotPassword.aspx.cs">
+      <DependentUpon>ForgotPassword.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Guest\ForgotPassword.aspx.designer.cs">
+      <DependentUpon>ForgotPassword.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Guest\ResetPassword.aspx.cs">
+      <DependentUpon>ResetPassword.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Guest\ResetPassword.aspx.designer.cs">
+      <DependentUpon>ResetPassword.aspx</DependentUpon>
     </Compile>
     <Compile Include="SafetyOfficer\Drivers.aspx.cs">
       <DependentUpon>Drivers.aspx</DependentUpon>

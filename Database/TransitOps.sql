@@ -18,6 +18,7 @@ USE transitops;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS ContactMessages;
+DROP TABLE IF EXISTS PasswordResetTokens;
 DROP TABLE IF EXISTS Notifications;
 DROP TABLE IF EXISTS DriverDocuments;
 DROP TABLE IF EXISTS VehicleDocuments;
@@ -39,12 +40,29 @@ CREATE TABLE Users (
     Id           INT AUTO_INCREMENT PRIMARY KEY,
     FullName     VARCHAR(150) NOT NULL,
     Email        VARCHAR(150) NOT NULL,
-    PasswordHash VARCHAR(255) NOT NULL COMMENT 'Hashed only - SignUp validates min 6 chars, never stores plaintext',
+    PasswordHash VARCHAR(255) NOT NULL COMMENT 'PBKDF2 hash only - SignUp requires 8+ chars, never stores plaintext',
     Role                 ENUM('Admin','FleetManager','Dispatcher','SafetyOfficer','FinancialAnalyst') NOT NULL,
     NotificationsEnabled TINYINT(1) NOT NULL DEFAULT 1,
     CreatedAt            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_Users_Email UNIQUE (Email),
     INDEX idx_Users_Role (Role)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- =====================================================================
+-- 1b. PasswordResetTokens : Guest/ForgotPassword.aspx issues, Guest/
+--     ResetPassword.aspx redeems. Only the SHA-256 hash of the token is
+--     stored; tokens are single-use and expire after 30 minutes.
+-- =====================================================================
+CREATE TABLE PasswordResetTokens (
+    Id        INT AUTO_INCREMENT PRIMARY KEY,
+    UserId    INT NOT NULL,
+    TokenHash CHAR(64) NOT NULL,
+    ExpiresAt DATETIME NOT NULL,
+    UsedAt    DATETIME NULL,
+    CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ResetTokens_User FOREIGN KEY (UserId) REFERENCES Users (Id) ON DELETE CASCADE,
+    UNIQUE KEY uq_ResetTokens_Hash (TokenHash),
+    INDEX idx_ResetTokens_User (UserId)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- =====================================================================

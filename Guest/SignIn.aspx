@@ -94,7 +94,7 @@ body { margin: 0; padding: 0; overflow: hidden; }
               <asp:CheckBox ID="chkRemember" runat="server" Checked="true" />
               Remember me
             </label>
-            <a href="#" class="forgot-link" onclick="return false;">Forgot password?</a>
+            <a href='<%= ResolveUrl("~/Guest/ForgotPassword.aspx") %>' class="forgot-link">Forgot password?</a>
           </div>
 
           <asp:Button ID="btnSignIn" runat="server" Text="Sign In" CssClass="signin-btn" OnClick="btnSignIn_Click" />
