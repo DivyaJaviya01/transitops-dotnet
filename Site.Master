@@ -78,7 +78,11 @@
         });
 
         // Show/hide search results based on input
+        // IMPORTANT: call e.preventDefault() so pressing Enter in the search
+        // field does NOT submit the form (which would cause a postback / CSV export).
         searchInput.addEventListener('keyup', function (e) {
+            e.preventDefault();
+
             var term = this.value.trim().toLowerCase();
             if (term === '') {
                 // Show all content when search is empty
