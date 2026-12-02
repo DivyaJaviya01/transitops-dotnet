@@ -20,6 +20,8 @@ App_Data/*.mdf.local
 *.db-shm
 *.db-wal
 *.log
+error_log.txt
+App_Data/errors.log
 appsettings.*.json
 
 # Test results
