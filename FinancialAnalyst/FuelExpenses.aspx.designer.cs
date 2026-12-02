@@ -14,6 +14,7 @@ namespace TransitOPS_net.FinancialAnalyst
         protected global::System.Web.UI.WebControls.Panel pnlCost;
         protected global::System.Web.UI.WebControls.Label lblFuelSum;
         protected global::System.Web.UI.WebControls.Label lblExpSum;
+        protected global::System.Web.UI.WebControls.Label lblMaintenanceSum;
         protected global::System.Web.UI.WebControls.Label lblTotalCost;
         protected global::System.Web.UI.WebControls.GridView gvExpenses;
         protected global::System.Web.UI.WebControls.Label lblEmpty;

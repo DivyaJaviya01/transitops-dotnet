@@ -106,7 +106,7 @@ body { margin: 0; padding: 0; overflow: hidden; }
             Fleet Manager &rarr; Fleet, Maintenance<br />
             Dispatcher &rarr; Dashboard, Trips<br />
             Safety Officer &rarr; Drivers, Compliance<br />
-            Financial Analyst &rarr; Fuel &amp; Expenses, Analytics
+            Financial Analyst &rarr; Fuel &amp; Expenses, Reports, Analytics
           </div>
         </div>
         <div class="auth-watermark">TransitOps</div>

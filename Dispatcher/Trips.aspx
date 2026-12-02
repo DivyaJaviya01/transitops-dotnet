@@ -12,6 +12,7 @@
     <asp:Button ID="btnNewTrip" runat="server" Text="+ New Trip" CssClass="btn-primary-sm" OnClick="btnNewTrip_Click" />
   </div>
 </div>
+<asp:Label ID="lblTripError" runat="server" Visible="false" ForeColor="Red" CssClass="validation-summary" />
 
 <div class="table-card">
   <div class="table-wrap">
@@ -86,14 +87,22 @@
           <asp:TextBox ID="txtDist" runat="server" CssClass="form-input" TextMode="Number" placeholder="e.g. 350" />
           <asp:RequiredFieldValidator ID="rfvDist" runat="server" ControlToValidate="txtDist" ErrorMessage="Distance required" ForeColor="Red" Font-Size="12px" ValidationGroup="NewTrip" />
         </div>
+        <div class="form-field">
+          <label class="form-label">Estimated Freight Revenue ($)</label>
+          <asp:TextBox ID="txtTripRevenue" runat="server" CssClass="form-input" TextMode="Number" step="0.01" placeholder="e.g. 18500" />
+          <asp:RequiredFieldValidator ID="rfvTripRevenue" runat="server" ControlToValidate="txtTripRevenue" ErrorMessage="Revenue required" ForeColor="Red" Font-Size="12px" ValidationGroup="NewTrip" />
+          <asp:RangeValidator ID="rvTripRevenue" runat="server" ControlToValidate="txtTripRevenue" MinimumValue="0" MaximumValue="1000000000" Type="Double" ErrorMessage="Revenue cannot be negative" ForeColor="Red" Font-Size="12px" ValidationGroup="NewTrip" />
+        </div>
       </div>
       <div class="form-field">
         <label class="form-label">Select Vehicle</label>
         <asp:DropDownList ID="ddlVehicle" runat="server" CssClass="form-select" />
+        <asp:RequiredFieldValidator ID="rfvVehicle" runat="server" ControlToValidate="ddlVehicle" InitialValue="" ErrorMessage="Choose an available vehicle" ForeColor="Red" Font-Size="12px" ValidationGroup="NewTrip" />
       </div>
       <div class="form-field">
         <label class="form-label">Select Driver</label>
         <asp:DropDownList ID="ddlDriver" runat="server" CssClass="form-select" />
+        <asp:RequiredFieldValidator ID="rfvDriver" runat="server" ControlToValidate="ddlDriver" InitialValue="" ErrorMessage="Choose an eligible driver" ForeColor="Red" Font-Size="12px" ValidationGroup="NewTrip" />
       </div>
       <div class="form-actions">
         <asp:Button ID="btnCancelNew" runat="server" Text="Cancel" CssClass="btn-cancel" CausesValidation="false" OnClick="btnCloseNew_Click" />
@@ -112,14 +121,26 @@
       </div>
       <asp:HiddenField ID="hfTrip" runat="server" />
       <div class="form-field">
-        <label class="form-label">Actual Distance (km)</label>
-        <asp:TextBox ID="txtActualKm" runat="server" CssClass="form-input" TextMode="Number" placeholder="e.g. 340" />
-        <asp:RequiredFieldValidator ID="rfvActual" runat="server" ControlToValidate="txtActualKm" ErrorMessage="Actual distance required" ForeColor="Red" Font-Size="12px" ValidationGroup="CompleteTrip" />
+        <label class="form-label">Final Odometer (km)</label>
+        <asp:TextBox ID="txtActualKm" runat="server" CssClass="form-input" TextMode="Number" step="0.1" placeholder="e.g. 340" />
+        <asp:RequiredFieldValidator ID="rfvActual" runat="server" ControlToValidate="txtActualKm" ErrorMessage="Final odometer required" ForeColor="Red" Font-Size="12px" ValidationGroup="CompleteTrip" />
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Fuel Consumed (liters)</label>
+          <asp:TextBox ID="txtFuel" runat="server" CssClass="form-input" TextMode="Number" step="0.01" placeholder="e.g. 120" />
+          <asp:RequiredFieldValidator ID="rfvFuel" runat="server" ControlToValidate="txtFuel" ErrorMessage="Fuel required" ForeColor="Red" Font-Size="12px" ValidationGroup="CompleteTrip" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Fuel Price per Liter ($)</label>
+          <asp:TextBox ID="txtFuelPrice" runat="server" CssClass="form-input" TextMode="Number" step="0.01" placeholder="e.g. 2.50" />
+          <asp:RequiredFieldValidator ID="rfvFuelPrice" runat="server" ControlToValidate="txtFuelPrice" ErrorMessage="Fuel price required" ForeColor="Red" Font-Size="12px" ValidationGroup="CompleteTrip" />
+        </div>
       </div>
       <div class="form-field">
-        <label class="form-label">Fuel Consumed (liters)</label>
-        <asp:TextBox ID="txtFuel" runat="server" CssClass="form-input" TextMode="Number" placeholder="e.g. 120" />
-        <asp:RequiredFieldValidator ID="rfvFuel" runat="server" ControlToValidate="txtFuel" ErrorMessage="Fuel required" ForeColor="Red" Font-Size="12px" ValidationGroup="CompleteTrip" />
+        <label class="form-label">Freight Revenue ($)</label>
+        <asp:TextBox ID="txtActualRevenue" runat="server" CssClass="form-input" TextMode="Number" step="0.01" placeholder="e.g. 18500" />
+        <asp:RequiredFieldValidator ID="rfvActualRevenue" runat="server" ControlToValidate="txtActualRevenue" ErrorMessage="Freight revenue required" ForeColor="Red" Font-Size="12px" ValidationGroup="CompleteTrip" />
       </div>
       <div class="form-actions">
         <asp:Button ID="btnCancelComplete" runat="server" Text="Cancel" CssClass="btn-cancel" CausesValidation="false" OnClick="btnCloseComplete_Click" />

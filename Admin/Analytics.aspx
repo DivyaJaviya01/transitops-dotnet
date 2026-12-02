@@ -69,13 +69,32 @@
 
         <div class="graph-card">
             <div class="graph-header">
-                <h3>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b4332" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
-                    Vehicle Status Distribution
-                </h3>
+                <h3>Monthly Operating Costs</h3>
             </div>
-            <div style="height: 280px; display: flex; justify-content: center;">
-                <canvas id="statusChart"></canvas>
+            <div style="height: 280px;">
+                <canvas id="costChart"></canvas>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <div class="graph-card">
+                <div class="graph-header">
+                    <h3>Driver Safety Score Distribution</h3>
+                </div>
+                <div style="height: 280px;">
+                    <canvas id="safetyChart"></canvas>
+                </div>
+            </div>
+            <div class="graph-card">
+                <div class="graph-header">
+                    <h3>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b4332" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                        Vehicle Status Distribution
+                    </h3>
+                </div>
+                <div style="height: 280px; display: flex; justify-content: center;">
+                    <canvas id="statusChart"></canvas>
+                </div>
             </div>
         </div>
     </div>

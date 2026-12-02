@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -18,6 +19,38 @@ namespace TransitOPS_net.Admin
                 BindKpis();
                 BindRecentTrips();
             }
+            BindTripActivityChart();
+        }
+
+        protected string TripChartLabels { get; private set; }
+        protected string TripChartValues { get; private set; }
+
+        private void BindTripActivityChart()
+        {
+            var counts = new Dictionary<DateTime, int>();
+            using (var conn = DBHelper.GetConnection())
+            using (var cmd = new MySqlCommand(@"
+                SELECT DATE(CreatedAt) AS Day, COUNT(*) AS Trips
+                FROM Trips
+                WHERE CreatedAt >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+                GROUP BY DATE(CreatedAt)", conn))
+            using (var rdr = cmd.ExecuteReader())
+            {
+                while (rdr.Read())
+                    counts[Convert.ToDateTime(rdr["Day"]).Date] = Convert.ToInt32(rdr["Trips"]);
+            }
+
+            var labels = new List<string>();
+            var values = new List<string>();
+            for (int i = 6; i >= 0; i--)
+            {
+                DateTime day = DateTime.Today.AddDays(-i);
+                labels.Add("'" + day.ToString("ddd, MMM d", CultureInfo.InvariantCulture) + "'");
+                values.Add(counts.ContainsKey(day) ? counts[day].ToString(CultureInfo.InvariantCulture) : "0");
+            }
+
+            TripChartLabels = string.Join(",", labels);
+            TripChartValues = string.Join(",", values);
         }
 
         private void BindKpis()
@@ -44,7 +77,7 @@ namespace TransitOPS_net.Admin
             }
 
             using (var conn = DBHelper.GetConnection())
-            using (var cmd = new MySqlCommand("SELECT COUNT(*) FROM MaintenanceLogs WHERE Status = 'Active'", conn))
+            using (var cmd = new MySqlCommand("SELECT COUNT(*) FROM Vehicles WHERE Status = 'InShop'", conn))
             using (var rdr = cmd.ExecuteReader())
             {
                 if (rdr.Read()) maintenanceActive = Convert.ToInt32(rdr[0]);
@@ -65,18 +98,18 @@ namespace TransitOPS_net.Admin
             }
 
             using (var conn = DBHelper.GetConnection())
-            using (var cmd = new MySqlCommand("SELECT COUNT(*) FROM Drivers WHERE Status = 'OnTrip'", conn))
+            using (var cmd = new MySqlCommand("SELECT COUNT(*) FROM Drivers WHERE Status IN ('Available','OnTrip')", conn))
             using (var rdr = cmd.ExecuteReader())
             {
                 if (rdr.Read()) driversOnDuty = Convert.ToInt32(rdr[0]);
             }
 
-            int totalFleet = 0;
+            int dispatchableFleet = 0;
             using (var conn = DBHelper.GetConnection())
-            using (var cmd = new MySqlCommand("SELECT COUNT(*) FROM Vehicles", conn))
+            using (var cmd = new MySqlCommand("SELECT COUNT(*) FROM Vehicles WHERE Status <> 'Retired'", conn))
             using (var rdr = cmd.ExecuteReader())
             {
-                if (rdr.Read()) totalFleet = Convert.ToInt32(rdr[0]);
+                if (rdr.Read()) dispatchableFleet = Convert.ToInt32(rdr[0]);
             }
 
             lblActiveVehicles.Text = activeVehicles.ToString();
@@ -85,7 +118,9 @@ namespace TransitOPS_net.Admin
             lblActiveTrips.Text = activeTrips.ToString();
             lblPendingTrips.Text = pendingTrips.ToString();
             lblDriversDuty.Text = driversOnDuty.ToString();
-            lblUtilization.Text = totalFleet > 0 ? ((double)availableVehicles / totalFleet * 100).ToString("0") + "%" : "0%";
+            lblUtilization.Text = dispatchableFleet > 0
+                ? ((double)activeVehicles / dispatchableFleet * 100).ToString("0.0") + "%"
+                : "0%";
         }
 
         private void BindRecentTrips()

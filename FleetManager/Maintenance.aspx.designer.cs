@@ -10,6 +10,8 @@ namespace TransitOPS_net.FleetManager {
         protected global::System.Web.UI.WebControls.Label lblModalError;
         protected global::System.Web.UI.WebControls.DropDownList ddlVehicle;
         protected global::System.Web.UI.WebControls.DropDownList ddlType;
+        protected global::System.Web.UI.WebControls.TextBox txtDescription;
+        protected global::System.Web.UI.WebControls.TextBox txtVendor;
         protected global::System.Web.UI.WebControls.TextBox txtCost;
         protected global::System.Web.UI.WebControls.TextBox txtStartDate;
         protected global::System.Web.UI.WebControls.TextBox txtEstCompletion;

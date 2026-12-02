@@ -17,6 +17,8 @@ namespace TransitOPS_net.FleetManager
             public int VehicleId { get; set; }
             public string VehicleName { get; set; }
             public string Type { get; set; }
+            public string Description { get; set; }
+            public string ServiceVendor { get; set; }
             public double Cost { get; set; }
             public DateTime StartDate { get; set; }
             public DateTime EstimatedCompletionDate { get; set; }
@@ -37,7 +39,8 @@ namespace TransitOPS_net.FleetManager
         {
             var list = new List<MaintenanceLog>();
             const string query = @"
-                SELECT m.Id, m.VehicleId, v.ModelName AS VehicleName, m.ServiceType, m.Cost, m.StartDate, m.EstimatedEndDate, m.Status
+                SELECT m.Id, m.VehicleId, v.ModelName AS VehicleName, m.ServiceType, m.Description, m.ServiceVendor,
+                       m.Cost, m.StartDate, m.EstimatedEndDate, m.Status
                 FROM MaintenanceLogs m
                 INNER JOIN Vehicles v ON v.Id = m.VehicleId
                 ORDER BY m.StartDate DESC";
@@ -54,6 +57,8 @@ namespace TransitOPS_net.FleetManager
                         VehicleId = Convert.ToInt32(rdr["VehicleId"]),
                         VehicleName = rdr["VehicleName"].ToString(),
                         Type = rdr["ServiceType"].ToString(),
+                        Description = rdr["Description"].ToString(),
+                        ServiceVendor = rdr["ServiceVendor"] == DBNull.Value ? string.Empty : rdr["ServiceVendor"].ToString(),
                         Cost = Convert.ToDouble(rdr["Cost"]),
                         StartDate = Convert.ToDateTime(rdr["StartDate"]),
                         EstimatedCompletionDate = rdr["EstimatedEndDate"] == DBNull.Value
@@ -72,13 +77,18 @@ namespace TransitOPS_net.FleetManager
             ddlVehicle.Items.Add(new ListItem("-- Select Vehicle --", ""));
 
             using (var conn = DBHelper.GetConnection())
-            using (var cmd = new MySqlCommand("SELECT Id, ModelName, RegistrationNumber, Status FROM Vehicles ORDER BY Id", conn))
+            using (var cmd = new MySqlCommand(@"
+                SELECT v.Id, v.ModelName, v.RegistrationNumber
+                FROM Vehicles v
+                WHERE v.Status = 'Available'
+                  AND NOT EXISTS (SELECT 1 FROM Trips t WHERE t.VehicleId = v.Id AND t.Status = 'Dispatched')
+                  AND NOT EXISTS (SELECT 1 FROM MaintenanceLogs m WHERE m.VehicleId = v.Id AND m.Status = 'Active')
+                ORDER BY v.Id", conn))
             using (var rdr = cmd.ExecuteReader())
             {
                 while (rdr.Read())
                 {
-                    string text = string.Format("{0} ({1}) - {2}",
-                        rdr["ModelName"], rdr["RegistrationNumber"], rdr["Status"]);
+                    string text = string.Format("{0} ({1})", rdr["ModelName"], rdr["RegistrationNumber"]);
                     ddlVehicle.Items.Add(new ListItem(text, rdr["Id"].ToString()));
                 }
             }
@@ -118,6 +128,8 @@ namespace TransitOPS_net.FleetManager
             txtCost.Text = "";
             txtStartDate.Text = "";
             txtEstCompletion.Text = "";
+            txtDescription.Text = "";
+            txtVendor.Text = "";
 
             pnlModal.Visible = true;
         }
@@ -151,9 +163,10 @@ namespace TransitOPS_net.FleetManager
             DateTime startDate, estimatedEnd;
             if (!double.TryParse(txtCost.Text, out cost) || cost < 0 ||
                 !DateTime.TryParse(txtStartDate.Text, out startDate) ||
-                !DateTime.TryParse(txtEstCompletion.Text, out estimatedEnd))
+                !DateTime.TryParse(txtEstCompletion.Text, out estimatedEnd) ||
+                estimatedEnd.Date < startDate.Date)
             {
-                lblModalError.Text = "Please enter a valid cost and date range.";
+                lblModalError.Text = "Please enter a valid cost and ensure the estimated completion is on or after the start date.";
                 lblModalError.Visible = true;
                 return;
             }
@@ -164,21 +177,68 @@ namespace TransitOPS_net.FleetManager
             try
             {
                 using (var conn = DBHelper.GetConnection())
+                using (var tx = conn.BeginTransaction())
                 {
-                    const string insertSql = @"
-                        INSERT INTO MaintenanceLogs (VehicleId, ServiceType, Cost, StartDate, EstimatedEndDate, Status)
-                        VALUES (@vehicleId, @type, @cost, @start, @end, 'Active');
-                        UPDATE Vehicles SET Status = 'InShop' WHERE Id = @vehicleId;";
+                    using (var check = new MySqlCommand(@"
+                        SELECT Status FROM Vehicles WHERE Id = @vehicleId FOR UPDATE", conn, tx))
+                    {
+                        check.Parameters.AddWithValue("@vehicleId", vehicleId);
+                        object status = check.ExecuteScalar();
+                        if (status == null || status == DBNull.Value || Convert.ToString(status) != "Available")
+                        {
+                            tx.Rollback();
+                            lblModalError.Text = "Only available vehicles can be scheduled for maintenance.";
+                            lblModalError.Visible = true;
+                            return;
+                        }
+                    }
 
-                    using (var cmd = new MySqlCommand(insertSql, conn))
+                    using (var check = new MySqlCommand(@"
+                        SELECT COUNT(*) FROM Trips WHERE VehicleId = @vehicleId AND Status = 'Dispatched'", conn, tx))
+                    {
+                        check.Parameters.AddWithValue("@vehicleId", vehicleId);
+                        if (Convert.ToInt32(check.ExecuteScalar()) > 0)
+                        {
+                            tx.Rollback();
+                            lblModalError.Text = "A vehicle with an active trip cannot be scheduled for maintenance.";
+                            lblModalError.Visible = true;
+                            return;
+                        }
+                    }
+
+                    const string insertSql = @"
+                        INSERT INTO MaintenanceLogs
+                            (VehicleId, ServiceType, Description, ServiceVendor, Cost, StartDate, EstimatedEndDate, Status)
+                        VALUES (@vehicleId, @type, @description, @vendor, @cost, @start, @end, 'Active')";
+
+                    using (var cmd = new MySqlCommand(insertSql, conn, tx))
                     {
                         cmd.Parameters.AddWithValue("@vehicleId", vehicleId);
                         cmd.Parameters.AddWithValue("@type", serviceType);
+                        cmd.Parameters.AddWithValue("@description", (txtDescription.Text ?? string.Empty).Trim());
+                        cmd.Parameters.AddWithValue("@vendor", string.IsNullOrWhiteSpace(txtVendor.Text)
+                            ? (object)DBNull.Value
+                            : txtVendor.Text.Trim());
                         cmd.Parameters.AddWithValue("@cost", cost);
                         cmd.Parameters.AddWithValue("@start", startDate);
                         cmd.Parameters.AddWithValue("@end", estimatedEnd);
                         cmd.ExecuteNonQuery();
                     }
+
+                    using (var cmd = new MySqlCommand(
+                        "UPDATE Vehicles SET Status = 'InShop' WHERE Id = @vehicleId AND Status = 'Available'", conn, tx))
+                    {
+                        cmd.Parameters.AddWithValue("@vehicleId", vehicleId);
+                        if (cmd.ExecuteNonQuery() != 1)
+                        {
+                            tx.Rollback();
+                            lblModalError.Text = "Vehicle status changed before maintenance could be scheduled. Refresh and try again.";
+                            lblModalError.Visible = true;
+                            return;
+                        }
+                    }
+
+                    tx.Commit();
                 }
             }
             catch (MySqlException)
@@ -204,45 +264,122 @@ namespace TransitOPS_net.FleetManager
         {
             int id;
             if (!int.TryParse(Convert.ToString(e.CommandArgument), out id)) return;
+            if (e.CommandName != "CloseLog" && e.CommandName != "DeleteLog") return;
 
+            string error = null;
+            bool closed = false;
             try
             {
                 using (var conn = DBHelper.GetConnection())
+                using (var tx = conn.BeginTransaction())
                 {
+                    int vehicleId;
+                    string status;
+                    using (var cmd = new MySqlCommand(
+                        "SELECT VehicleId, Status FROM MaintenanceLogs WHERE Id = @id FOR UPDATE", conn, tx))
+                    {
+                        cmd.Parameters.AddWithValue("@id", id);
+                        using (var rdr = cmd.ExecuteReader())
+                        {
+                            if (!rdr.Read())
+                            {
+                                tx.Rollback();
+                                ShowToast("Maintenance log was not found.", false);
+                                return;
+                            }
+                            vehicleId = Convert.ToInt32(rdr["VehicleId"]);
+                            status = rdr["Status"].ToString();
+                        }
+                    }
+
                     if (e.CommandName == "CloseLog")
                     {
-                        using (var cmd = new MySqlCommand(@"
-                            UPDATE MaintenanceLogs SET Status = 'Closed', EndDate = NOW() WHERE Id = @id;
-                            UPDATE Vehicles SET Status = 'Available'
-                                WHERE Id = (SELECT VehicleId FROM MaintenanceLogs WHERE Id = @id);", conn))
+                        if (status != "Active")
                         {
-                            cmd.Parameters.AddWithValue("@id", id);
-                            cmd.ExecuteNonQuery();
+                            tx.Rollback();
+                            ShowToast("Only active maintenance logs can be closed.", false);
+                            return;
                         }
 
-                        NotificationHelper.Add(
-                            "Maintenance Completed",
-                            "A maintenance log was closed and the vehicle returned to Available.",
-                            "Maintenance",
-                            "FleetManager",
-                            "~/FleetManager/Maintenance.aspx");
-                        ShowToast("Maintenance completed. Vehicle returned to Available status.", true);
+                        using (var cmd = new MySqlCommand(
+                            "UPDATE MaintenanceLogs SET Status = 'Closed', EndDate = NOW() WHERE Id = @id AND Status = 'Active'", conn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@id", id);
+                            if (cmd.ExecuteNonQuery() != 1)
+                            {
+                                tx.Rollback();
+                                ShowToast("Maintenance log changed before it could be closed. Refresh and try again.", false);
+                                return;
+                            }
+                        }
+                        closed = true;
                     }
                     else if (e.CommandName == "DeleteLog")
                     {
-                        using (var cmd = new MySqlCommand("DELETE FROM MaintenanceLogs WHERE Id = @id", conn))
+                        if (status != "Active")
+                        {
+                            tx.Rollback();
+                            ShowToast("Only active maintenance logs can be deleted.", false);
+                            return;
+                        }
+
+                        using (var cmd = new MySqlCommand(
+                            "DELETE FROM MaintenanceLogs WHERE Id = @id AND Status = 'Active'", conn, tx))
                         {
                             cmd.Parameters.AddWithValue("@id", id);
-                            cmd.ExecuteNonQuery();
+                            if (cmd.ExecuteNonQuery() != 1)
+                            {
+                                tx.Rollback();
+                                ShowToast("Maintenance log could not be deleted. Refresh and try again.", false);
+                                return;
+                            }
                         }
-                        ShowToast("Maintenance entry deleted.", true);
                     }
+
+                    using (var cmd = new MySqlCommand(@"
+                        UPDATE Vehicles
+                        SET Status = 'Available'
+                        WHERE Id = @vehicleId AND Status = 'InShop'
+                          AND NOT EXISTS (
+                              SELECT 1 FROM MaintenanceLogs
+                              WHERE VehicleId = @vehicleId AND Status = 'Active'
+                          )
+                          AND NOT EXISTS (
+                              SELECT 1 FROM Trips
+                              WHERE VehicleId = @vehicleId AND Status = 'Dispatched'
+                          )", conn, tx))
+                    {
+                        cmd.Parameters.AddWithValue("@vehicleId", vehicleId);
+                        cmd.ExecuteNonQuery();
+                    }
+
+                    tx.Commit();
                 }
             }
             catch (MySqlException)
             {
-                ShowToast("Could not update the maintenance log.", false);
+                error = "Could not update the maintenance log because of a database error.";
+            }
+
+            if (error != null)
+            {
+                ShowToast(error, false);
                 return;
+            }
+
+            if (closed)
+            {
+                NotificationHelper.Add(
+                    "Maintenance Completed",
+                    "A maintenance log was closed. The vehicle is available if no other active work remains.",
+                    "Maintenance",
+                    "FleetManager",
+                    "~/FleetManager/Maintenance.aspx");
+                ShowToast("Maintenance completed. Vehicle availability was updated.", true);
+            }
+            else
+            {
+                ShowToast("Maintenance entry deleted.", true);
             }
 
             Reload();

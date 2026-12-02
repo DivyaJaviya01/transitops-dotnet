@@ -147,9 +147,22 @@ namespace TransitOPS_net.FinancialAnalyst
             var rows = Store.Where(x => x.VehicleReg == reg).ToList();
             double fuel = rows.Where(x => x.IsFuel).Sum(x => x.Amount);
             double other = rows.Where(x => !x.IsFuel).Sum(x => x.Amount);
+            double maintenance;
+            using (var conn = DBHelper.GetConnection())
+            using (var cmd = new MySqlCommand(@"
+                SELECT COALESCE(SUM(m.Cost), 0)
+                FROM MaintenanceLogs m
+                INNER JOIN Vehicles v ON v.Id = m.VehicleId
+                WHERE v.RegistrationNumber = @reg", conn))
+            {
+                cmd.Parameters.AddWithValue("@reg", reg);
+                maintenance = Convert.ToDouble(cmd.ExecuteScalar());
+            }
+
             lblFuelSum.Text = fuel.ToString("N0");
             lblExpSum.Text = other.ToString("N0");
-            lblTotalCost.Text = (fuel + other).ToString("N0");
+            lblMaintenanceSum.Text = maintenance.ToString("N0");
+            lblTotalCost.Text = (fuel + other + maintenance).ToString("N0");
             pnlCost.Visible = true;
         }
 

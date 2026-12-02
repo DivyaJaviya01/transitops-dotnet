@@ -46,7 +46,7 @@ namespace TransitOPS_net.Helpers
                     "FinancialAnalyst",
                     new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                     {
-                        "expenses", "settings"
+                        "expenses", "reports", "analytics", "settings"
                     }
                 }
             };

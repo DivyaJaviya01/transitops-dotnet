@@ -22,7 +22,8 @@
   <asp:Panel ID="pnlCost" runat="server" Visible="false">
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-top:1.25rem;border-top:1px solid var(--border-color);padding-top:1.25rem">
       <div><div class="stat-card-label">Fuel Cost Sum</div><div class="stat-card-value" style="font-size:1.25rem">$<asp:Label ID="lblFuelSum" runat="server" Text="0" /></div></div>
-      <div><div class="stat-card-label">General Expenses</div><div class="stat-card-value" style="font-size:1.25rem">$<asp:Label ID="lblExpSum" runat="server" Text="0" /></div></div>
+      <div><div class="stat-card-label">Other Expenses</div><div class="stat-card-value" style="font-size:1.25rem">$<asp:Label ID="lblExpSum" runat="server" Text="0" /></div></div>
+      <div><div class="stat-card-label">Maintenance Cost</div><div class="stat-card-value" style="font-size:1.25rem">$<asp:Label ID="lblMaintenanceSum" runat="server" Text="0" /></div></div>
       <div><div class="stat-card-label">Total Cost</div><div class="stat-card-value" style="font-size:1.25rem;color:var(--accent-brand)">$<asp:Label ID="lblTotalCost" runat="server" Text="0" /></div></div>
     </div>
   </asp:Panel>
@@ -75,12 +76,12 @@
       <div class="form-row">
         <div class="form-field">
           <label class="form-label">Liters</label>
-          <asp:TextBox ID="txtLiters" runat="server" CssClass="form-input" TextMode="Number" placeholder="e.g. 150" />
+          <asp:TextBox ID="txtLiters" runat="server" CssClass="form-input" TextMode="Number" step="0.01" placeholder="e.g. 150" />
           <asp:RequiredFieldValidator ID="rfvLiters" runat="server" ControlToValidate="txtLiters" ErrorMessage="Liters required" ForeColor="Red" Font-Size="12px" ValidationGroup="Fuel" />
         </div>
         <div class="form-field">
           <label class="form-label">Total Cost ($)</label>
-          <asp:TextBox ID="txtFuelCost" runat="server" CssClass="form-input" TextMode="Number" placeholder="e.g. 450" />
+          <asp:TextBox ID="txtFuelCost" runat="server" CssClass="form-input" TextMode="Number" step="0.01" placeholder="e.g. 450" />
           <asp:RequiredFieldValidator ID="rfvFuelCost" runat="server" ControlToValidate="txtFuelCost" ErrorMessage="Cost required" ForeColor="Red" Font-Size="12px" ValidationGroup="Fuel" />
         </div>
       </div>
@@ -106,7 +107,7 @@
       <div class="form-row">
         <div class="form-field">
           <label class="form-label">Amount ($)</label>
-          <asp:TextBox ID="txtAmount" runat="server" CssClass="form-input" TextMode="Number" placeholder="e.g. 200" />
+          <asp:TextBox ID="txtAmount" runat="server" CssClass="form-input" TextMode="Number" step="0.01" placeholder="e.g. 200" />
           <asp:RequiredFieldValidator ID="rfvAmount" runat="server" ControlToValidate="txtAmount" ErrorMessage="Amount required" ForeColor="Red" Font-Size="12px" ValidationGroup="Expense" />
         </div>
         <div class="form-field">

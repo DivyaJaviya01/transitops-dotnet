@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -67,7 +68,7 @@ namespace TransitOPS_net.Admin
         {
             lblSelectedVehicle.Text = regNumber;
 
-            double distance = 0, revenue = 0, liters = 0, fuelCost = 0, maintenanceCost = 0, otherCost = 0;
+            double distance = 0, revenue = 0, liters = 0, fuelCost = 0, maintenanceCost = 0, otherCost = 0, acquisitionCost = 0;
 
             const string query = @"
                 SELECT
@@ -78,7 +79,8 @@ namespace TransitOPS_net.Admin
                     COALESCE((SELECT SUM(f.Liters) FROM FuelLogs f WHERE f.VehicleId = v.Id), 0) AS Liters,
                     COALESCE((SELECT SUM(f.TotalCost) FROM FuelLogs f WHERE f.VehicleId = v.Id), 0) AS FuelCost,
                     COALESCE((SELECT SUM(m.Cost) FROM MaintenanceLogs m WHERE m.VehicleId = v.Id), 0) AS MaintenanceCost,
-                    COALESCE((SELECT SUM(ex.Amount) FROM Expenses ex WHERE ex.VehicleId = v.Id), 0) AS OtherCost
+                    COALESCE((SELECT SUM(ex.Amount) FROM Expenses ex WHERE ex.VehicleId = v.Id), 0) AS OtherCost,
+                    v.AcquisitionCost
                 FROM Vehicles v
                 WHERE v.RegistrationNumber = @reg";
 
@@ -100,6 +102,7 @@ namespace TransitOPS_net.Admin
                             fuelCost = Convert.ToDouble(rdr["FuelCost"]);
                             maintenanceCost = Convert.ToDouble(rdr["MaintenanceCost"]);
                             otherCost = Convert.ToDouble(rdr["OtherCost"]);
+                            acquisitionCost = Convert.ToDouble(rdr["AcquisitionCost"]);
                         }
                     }
                 }
@@ -126,15 +129,9 @@ namespace TransitOPS_net.Admin
             double totalCost = fuelCost + maintenanceCost + otherCost;
             double fuelEfficiency = liters > 0 ? distance / liters : 0;
 
-            // Completed trips usually carry an explicit FreightRevenue. When the
-            // column is still 0 (legacy seed rows) fall back to a per-km estimate
-            // so ROI is still meaningful; the card is labelled "Estimated Revenue".
-            if (revenue <= 0 && distance > 0)
-            {
-                revenue = distance * 1.8;
-            }
-
-            double roi = totalCost > 0 ? ((revenue - totalCost) / totalCost) * 100 : 0;
+            double roi = acquisitionCost > 0
+                ? ((revenue - (maintenanceCost + fuelCost)) / acquisitionCost) * 100
+                : 0;
 
             lblFuel.Text = fuelEfficiency.ToString("0.0");
             lblDistance.Text = distance.ToString("N0");
@@ -186,9 +183,49 @@ namespace TransitOPS_net.Admin
             Response.End();
         }
 
+        protected void btnExportTrips_Click(object sender, EventArgs e)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("Trip Code,Source,Destination,Cargo Weight Kg,Planned Km,Actual Km,Vehicle Registration,Vehicle,Driver,Status,Freight Revenue,Fuel Consumed Liters,Departure Time,Completion Time");
+
+            const string query = @"
+                SELECT t.TripCode, t.SourceLocation, t.DestinationLocation, t.CargoWeightKg,
+                       t.PlannedKm, t.ActualKm, v.RegistrationNumber, v.ModelName, d.FullName,
+                       t.Status, t.FreightRevenue, t.FuelConsumedLiters, t.DepartureTime, t.CompletionTime
+                FROM Trips t
+                INNER JOIN Vehicles v ON v.Id = t.VehicleId
+                INNER JOIN Drivers d ON d.Id = t.DriverId
+                ORDER BY t.CreatedAt DESC";
+
+            using (var conn = DBHelper.GetConnection())
+            using (var cmd = new MySqlCommand(query, conn))
+            using (var rdr = cmd.ExecuteReader())
+            {
+                while (rdr.Read())
+                {
+                    var values = new object[14];
+                    for (int i = 0; i < values.Length; i++)
+                        values[i] = rdr.IsDBNull(i) ? string.Empty : rdr.GetValue(i);
+                    sb.AppendLine(string.Join(",", Array.ConvertAll(values, Csv)));
+                }
+            }
+
+            Response.Clear();
+            Response.Buffer = true;
+            Response.AddHeader("content-disposition", "attachment;filename=Trip_Report.csv");
+            Response.Charset = "";
+            Response.ContentType = "text/csv";
+            Response.Output.Write(sb.ToString());
+            Response.Flush();
+            Response.End();
+        }
+
         private static string Csv(object value)
         {
-            string text = Convert.ToString(value) ?? string.Empty;
+            var formattable = value as IFormattable;
+            string text = formattable == null
+                ? Convert.ToString(value) ?? string.Empty
+                : formattable.ToString(null, CultureInfo.InvariantCulture);
             if (text.Contains(",") || text.Contains("\"") || text.Contains("\n") || text.Contains("\r"))
             {
                 return "\"" + text.Replace("\"", "\"\"") + "\"";

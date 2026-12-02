@@ -37,6 +37,8 @@
                 </ItemTemplate>
               </asp:TemplateField>
               <asp:BoundField DataField="Type" HeaderText="Service Type" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center" />
+              <asp:BoundField DataField="Description" HeaderText="Description" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center" />
+              <asp:BoundField DataField="ServiceVendor" HeaderText="Service Vendor" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center" />
               <asp:TemplateField HeaderText="Cost" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center">
                 <ItemTemplate>$<%# Eval("Cost", "{0:n0}") %></ItemTemplate>
               </asp:TemplateField>
@@ -97,8 +99,16 @@
           </asp:DropDownList>
         </div>
         <div class="form-field">
+          <label class="form-label">Description</label>
+          <asp:TextBox ID="txtDescription" runat="server" CssClass="form-input" MaxLength="500" placeholder="Work details" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Service Vendor</label>
+          <asp:TextBox ID="txtVendor" runat="server" CssClass="form-input" MaxLength="150" placeholder="Workshop or provider" />
+        </div>
+        <div class="form-field">
           <label class="form-label">Estimated Cost ($)</label>
-          <asp:TextBox ID="txtCost" runat="server" CssClass="form-input" TextMode="Number" placeholder="e.g. 450"></asp:TextBox>
+          <asp:TextBox ID="txtCost" runat="server" CssClass="form-input" TextMode="Number" step="0.01" placeholder="e.g. 450"></asp:TextBox>
         </div>
         <div class="form-row">
           <div class="form-field">

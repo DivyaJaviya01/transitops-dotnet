@@ -8,6 +8,12 @@
         .reports-section-title { font-family: 'Geist', sans-serif; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 0.75rem; font-size: 1rem; color: var(--text-primary); }
         .selected-row { background-color: rgba(27,67,50,0.04) !important; }
         .stat-group { border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 0.75rem; }
+        @media print {
+            body * { visibility: hidden !important; }
+            .content-wrapper, .content-wrapper * { visibility: visible !important; }
+            .content-wrapper { position: absolute; left: 0; top: 0; width: 100%; margin: 0 !important; padding: 0 !important; }
+            .page-header-actions { display: none !important; }
+        }
     </style>
 </asp:Content>
 
@@ -22,6 +28,10 @@
                 <asp:LinkButton ID="btnExport" runat="server" CssClass="btn-ghost" OnClick="btnExport_Click" style="display: flex; align-items: center; gap: 0.4rem; text-decoration: none; color: inherit;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Fleet CSV
                 </asp:LinkButton>
+                <asp:LinkButton ID="btnExportTrips" runat="server" CssClass="btn-ghost" OnClick="btnExportTrips_Click" style="display: flex; align-items: center; gap: 0.4rem; text-decoration: none; color: inherit;">
+                    Export Trips CSV
+                </asp:LinkButton>
+                <button type="button" class="btn-ghost" onclick="window.print();">Print / Save PDF</button>
             </div>
         </div>
 
@@ -85,7 +95,7 @@
                             <div style="font-weight: 700; font-size: 1.1rem; color: #f87171;">-$<asp:Label ID="lblCost" runat="server"></asp:Label></div>
                         </div>
                         <div class="stat-group">
-                            <div class="stat-card-label">Estimated Revenue</div>
+                            <div class="stat-card-label">Freight Revenue</div>
                             <div style="font-weight: 700; font-size: 1.1rem; color: var(--accent-brand);">+$<asp:Label ID="lblRevenue" runat="server"></asp:Label></div>
                         </div>
                         <div style="margin-top: 0.75rem;">

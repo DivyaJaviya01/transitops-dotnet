@@ -9,6 +9,7 @@ namespace TransitOPS_net.Dispatcher
     public partial class Trips
     {
         protected global::System.Web.UI.WebControls.Button btnNewTrip;
+        protected global::System.Web.UI.WebControls.Label lblTripError;
         protected global::System.Web.UI.WebControls.GridView gvTrips;
         protected global::System.Web.UI.WebControls.Label lblEmpty;
         protected global::System.Web.UI.WebControls.Panel pnlNew;
@@ -17,6 +18,7 @@ namespace TransitOPS_net.Dispatcher
         protected global::System.Web.UI.WebControls.TextBox txtDest;
         protected global::System.Web.UI.WebControls.TextBox txtCargo;
         protected global::System.Web.UI.WebControls.TextBox txtDist;
+        protected global::System.Web.UI.WebControls.TextBox txtTripRevenue;
         protected global::System.Web.UI.WebControls.DropDownList ddlVehicle;
         protected global::System.Web.UI.WebControls.DropDownList ddlDriver;
         protected global::System.Web.UI.WebControls.Button btnCancelNew;
@@ -26,6 +28,8 @@ namespace TransitOPS_net.Dispatcher
         protected global::System.Web.UI.WebControls.HiddenField hfTrip;
         protected global::System.Web.UI.WebControls.TextBox txtActualKm;
         protected global::System.Web.UI.WebControls.TextBox txtFuel;
+        protected global::System.Web.UI.WebControls.TextBox txtFuelPrice;
+        protected global::System.Web.UI.WebControls.TextBox txtActualRevenue;
         protected global::System.Web.UI.WebControls.Button btnCancelComplete;
         protected global::System.Web.UI.WebControls.Button btnDoComplete;
     }

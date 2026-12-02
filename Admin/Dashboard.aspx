@@ -36,10 +36,10 @@
           new Chart(ctx, {
             type: 'line',
             data: {
-              labels: ['Mon, Aug 10', 'Tue, Aug 11', 'Wed, Aug 12', 'Thu, Aug 13', 'Fri, Aug 14', 'Sat, Aug 15', 'Sun, Aug 16'],
+              labels: [<%= TripChartLabels %>],
               datasets: [{
                 label: 'Trips',
-                data: [1, 0, 1, 0, 1, 2, 3],
+                data: [<%= TripChartValues %>],
                 borderColor: '#2d6a4f',
                 backgroundColor: g,
                 fill: true,
