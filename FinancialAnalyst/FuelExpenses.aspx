@@ -21,9 +21,9 @@
   </div>
   <asp:Panel ID="pnlCost" runat="server" Visible="false">
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-top:1.25rem;border-top:1px solid var(--border-color);padding-top:1.25rem">
-      <div><div class="stat-card-label">Fuel Cost Sum</div><div class="stat-card-value" style="font-size:1.25rem">$<asp:Label ID="lblFuelSum" runat="server" Text="0" /></div></div>
-      <div><div class="stat-card-label">General Expenses</div><div class="stat-card-value" style="font-size:1.25rem">$<asp:Label ID="lblExpSum" runat="server" Text="0" /></div></div>
-      <div><div class="stat-card-label">Total Cost</div><div class="stat-card-value" style="font-size:1.25rem;color:var(--accent-brand)">$<asp:Label ID="lblTotalCost" runat="server" Text="0" /></div></div>
+       <div><div class="stat-card-label">Fuel Cost Sum</div><div class="stat-card-value" style="font-size:1.25rem">&#8377;<asp:Label ID="lblFuelSum" runat="server" Text="0" /></div></div>
+       <div><div class="stat-card-label">General Expenses</div><div class="stat-card-value" style="font-size:1.25rem">&#8377;<asp:Label ID="lblExpSum" runat="server" Text="0" /></div></div>
+       <div><div class="stat-card-label">Total Cost</div><div class="stat-card-value" style="font-size:1.25rem;color:var(--accent-brand)">&#8377;<asp:Label ID="lblTotalCost" runat="server" Text="0" /></div></div>
     </div>
   </asp:Panel>
 </div>
@@ -41,7 +41,7 @@
           <ItemTemplate><%# Eval("ExpenseDate", "{0:M/d/yyyy}") %></ItemTemplate>
         </asp:TemplateField>
         <asp:TemplateField HeaderText="Cost Amount" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center">
-          <ItemTemplate><span style="font-weight:700;color:#f87171">-$<%# Eval("Amount", "{0:N0}") %></span></ItemTemplate>
+           <ItemTemplate><span style="font-weight:700;color:#f87171">-&#8377;<%# Eval("Amount", "{0:N0}") %></span></ItemTemplate>
         </asp:TemplateField>
         <asp:TemplateField HeaderText="Action" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center">
           <ItemTemplate>
@@ -79,7 +79,7 @@
           <asp:RequiredFieldValidator ID="rfvLiters" runat="server" ControlToValidate="txtLiters" ErrorMessage="Liters required" ForeColor="Red" Font-Size="12px" ValidationGroup="Fuel" />
         </div>
         <div class="form-field">
-          <label class="form-label">Total Cost ($)</label>
+         <label class="form-label">Total Cost (&#8377;)</label>
           <asp:TextBox ID="txtFuelCost" runat="server" CssClass="form-input" TextMode="Number" placeholder="e.g. 450" />
           <asp:RequiredFieldValidator ID="rfvFuelCost" runat="server" ControlToValidate="txtFuelCost" ErrorMessage="Cost required" ForeColor="Red" Font-Size="12px" ValidationGroup="Fuel" />
         </div>
@@ -105,7 +105,7 @@
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label class="form-label">Amount ($)</label>
+           <label class="form-label">Amount (&#8377;)</label>
           <asp:TextBox ID="txtAmount" runat="server" CssClass="form-input" TextMode="Number" placeholder="e.g. 200" />
           <asp:RequiredFieldValidator ID="rfvAmount" runat="server" ControlToValidate="txtAmount" ErrorMessage="Amount required" ForeColor="Red" Font-Size="12px" ValidationGroup="Expense" />
         </div>

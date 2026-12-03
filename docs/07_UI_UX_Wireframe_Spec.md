@@ -131,7 +131,7 @@
   - Input 3: Cargo Description & Cargo Weight (kg).
   - Input 4: Vehicle Selector (Dropdown filters dynamically to show **only** `Available` vehicles. If Cargo Weight $>$ Selected Vehicle Max Capacity, real-time warning and submit button is disabled).
   - Input 5: Driver Selector (Dropdown filters dynamically to show **only** `Available` drivers with valid licenses).
-  - Input 6: Planned Distance (km) & Freight Revenue ($/₹).
+ - Input 6: Planned Distance (km) & Freight Revenue (₹).
   - Actions: `Save as Draft`, `Dispatch Immediately`.
 - **Complete Trip Modal**:
   - Input: Final Odometer (km) [Validated $\ge$ Start Odometer].

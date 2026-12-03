@@ -9,6 +9,7 @@ namespace TransitOPS_net.Dispatcher
     public partial class Trips
     {
         protected global::System.Web.UI.WebControls.Button btnNewTrip;
+        protected global::System.Web.UI.WebControls.Label lblTripError;
         protected global::System.Web.UI.WebControls.GridView gvTrips;
         protected global::System.Web.UI.WebControls.Label lblEmpty;
         protected global::System.Web.UI.WebControls.Panel pnlNew;

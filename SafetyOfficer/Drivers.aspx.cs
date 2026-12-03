@@ -41,7 +41,7 @@ namespace TransitOPS_net.SafetyOfficer
         private List<Driver> LoadDrivers()
         {
             var list = new List<Driver>();
-            const string query = "SELECT FullName, LicenseNumber, LicenseCategory, LicenseExpiryDate, ContactNumber, SafetyScore, Status FROM Drivers ORDER BY Id";
+            const string query = "SELECT FullName, LicenseNumber, LicenseCategory, LicenseExpiryDate, ContactNumber, SafetyScore, Status FROM Drivers ORDER BY Id DESC";
 
             using (var conn = DBHelper.GetConnection())
             using (var cmd = new MySqlCommand(query, conn))

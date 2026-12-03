@@ -38,7 +38,7 @@
               </asp:TemplateField>
               <asp:BoundField DataField="Type" HeaderText="Service Type" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center" />
               <asp:TemplateField HeaderText="Cost" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center">
-                <ItemTemplate>$<%# Eval("Cost", "{0:n0}") %></ItemTemplate>
+                  <ItemTemplate>&#8377;<%# Eval("Cost", "{0:n0}") %></ItemTemplate>
               </asp:TemplateField>
               <asp:BoundField DataField="StartDate" HeaderText="Start Date" DataFormatString="{0:M/d/yyyy}" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center" />
               <asp:BoundField DataField="EstimatedCompletionDate" HeaderText="Estimated End" DataFormatString="{0:M/d/yyyy}" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center" />
@@ -97,7 +97,7 @@
           </asp:DropDownList>
         </div>
         <div class="form-field">
-          <label class="form-label">Estimated Cost ($)</label>
+          <label class="form-label">Estimated Cost (&#8377;)</label>
           <asp:TextBox ID="txtCost" runat="server" CssClass="form-input" TextMode="Number" placeholder="e.g. 450"></asp:TextBox>
         </div>
         <div class="form-row">

@@ -82,11 +82,11 @@
                         </div>
                         <div class="stat-group">
                             <div class="stat-card-label">Operational Costs</div>
-                            <div style="font-weight: 700; font-size: 1.1rem; color: #f87171;">-$<asp:Label ID="lblCost" runat="server"></asp:Label></div>
+                            <div style="font-weight: 700; font-size: 1.1rem; color: #f87171;">-&#8377;<asp:Label ID="lblCost" runat="server"></asp:Label></div>
                         </div>
                         <div class="stat-group">
                             <div class="stat-card-label">Estimated Revenue</div>
-                            <div style="font-weight: 700; font-size: 1.1rem; color: var(--accent-brand);">+$<asp:Label ID="lblRevenue" runat="server"></asp:Label></div>
+                            <div style="font-weight: 700; font-size: 1.1rem; color: var(--accent-brand);">+&#8377;<asp:Label ID="lblRevenue" runat="server"></asp:Label></div>
                         </div>
                         <div style="margin-top: 0.75rem;">
                             <div class="stat-card-label">Asset ROI</div>

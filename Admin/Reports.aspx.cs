@@ -29,7 +29,7 @@ namespace TransitOPS_net.Admin
         private void BindGrid()
         {
             var vehicles = new List<Vehicle>();
-            const string query = "SELECT RegistrationNumber, ModelName AS Name, Type FROM Vehicles ORDER BY Id";
+            const string query = "SELECT RegistrationNumber, ModelName AS Name, Type FROM Vehicles ORDER BY Id DESC";
 
             using (var conn = DBHelper.GetConnection())
             using (var cmd = new MySqlCommand(query, conn))
@@ -158,7 +158,7 @@ namespace TransitOPS_net.Admin
 
             const string query = @"
                 SELECT RegistrationNumber, ModelName, Type, Status, OdometerKm, AcquisitionCost
-                FROM Vehicles ORDER BY Id";
+                FROM Vehicles ORDER BY Id DESC";
 
             using (var conn = DBHelper.GetConnection())
             using (var cmd = new MySqlCommand(query, conn))

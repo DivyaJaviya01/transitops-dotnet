@@ -113,9 +113,93 @@ namespace TransitOPS_net.Dispatcher
             BindGrid();
         }
 
+        private sealed class TripState
+        {
+            public int Id { get; set; }
+            public int VehicleId { get; set; }
+            public int DriverId { get; set; }
+            public string Status { get; set; }
+            public double CargoWeightKg { get; set; }
+            public double StartOdometerKm { get; set; }
+            public string VehicleStatus { get; set; }
+            public double MaxLoadKg { get; set; }
+            public string DriverStatus { get; set; }
+            public bool LicenseValid { get; set; }
+        }
+
+        private static TripState LoadTripState(MySqlConnection conn, MySqlTransaction transaction, string code)
+        {
+            const string query = @"
+                SELECT t.Id, t.VehicleId, t.DriverId, t.Status, t.CargoWeightKg,
+                       COALESCE(t.StartOdometerKm, v.OdometerKm) AS StartOdometerKm,
+                       v.Status AS VehicleStatus, v.MaxLoadKg,
+                       d.Status AS DriverStatus, (d.LicenseExpiryDate > CURDATE()) AS LicenseValid
+                FROM Trips t
+                INNER JOIN Vehicles v ON v.Id = t.VehicleId
+                INNER JOIN Drivers d ON d.Id = t.DriverId
+                WHERE t.TripCode = @code
+                FOR UPDATE";
+
+            using (var command = new MySqlCommand(query, conn, transaction))
+            {
+                command.Parameters.AddWithValue("@code", code);
+                using (var reader = command.ExecuteReader())
+                {
+                    if (!reader.Read()) return null;
+                    return new TripState
+                    {
+                        Id = Convert.ToInt32(reader["Id"]),
+                        VehicleId = Convert.ToInt32(reader["VehicleId"]),
+                        DriverId = Convert.ToInt32(reader["DriverId"]),
+                        Status = reader["Status"].ToString(),
+                        CargoWeightKg = Convert.ToDouble(reader["CargoWeightKg"]),
+                        StartOdometerKm = Convert.ToDouble(reader["StartOdometerKm"]),
+                        VehicleStatus = reader["VehicleStatus"].ToString(),
+                        MaxLoadKg = Convert.ToDouble(reader["MaxLoadKg"]),
+                        DriverStatus = reader["DriverStatus"].ToString(),
+                        LicenseValid = Convert.ToBoolean(reader["LicenseValid"])
+                    };
+                }
+            }
+        }
+
+        private static string ValidateAssignment(MySqlConnection conn, MySqlTransaction transaction, TripState trip)
+        {
+            if (trip.VehicleStatus != "Available") return "The selected vehicle is not available.";
+            if (trip.DriverStatus != "Available") return "The selected driver is not available.";
+            if (trip.CargoWeightKg > trip.MaxLoadKg) return "Cargo weight exceeds the selected vehicle's maximum load.";
+            if (!trip.LicenseValid) return "The selected driver's license is expired.";
+
+            using (var command = new MySqlCommand(
+                "SELECT COUNT(*) FROM Trips WHERE VehicleId = @vehicleId AND Status = 'Dispatched'", conn, transaction))
+            {
+                command.Parameters.AddWithValue("@vehicleId", trip.VehicleId);
+                if (Convert.ToInt32(command.ExecuteScalar()) > 0)
+                    return "The selected vehicle already has an active trip.";
+            }
+
+            using (var command = new MySqlCommand(
+                "SELECT COUNT(*) FROM Trips WHERE DriverId = @driverId AND Status = 'Dispatched'", conn, transaction))
+            {
+                command.Parameters.AddWithValue("@driverId", trip.DriverId);
+                if (Convert.ToInt32(command.ExecuteScalar()) > 0)
+                    return "The selected driver already has an active trip.";
+            }
+
+            return null;
+        }
+
+        private void ShowTripError(string message)
+        {
+            lblTripError.Text = message;
+            lblTripError.Visible = true;
+        }
+
         protected void gvTrips_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            string code = e.CommandArgument.ToString();
+            string code = Convert.ToString(e.CommandArgument);
+            if (string.IsNullOrWhiteSpace(code)) return;
+
             var list = Store;
             var t = list.FirstOrDefault(x => x.TripCode == code);
             if (t == null) return;
@@ -123,70 +207,117 @@ namespace TransitOPS_net.Dispatcher
             try
             {
                 using (var conn = DBHelper.GetConnection())
+                using (var transaction = conn.BeginTransaction())
                 {
-                    if (e.CommandName == "Dispatch" && t.Status == "Draft")
+                    if (e.CommandName == "OpenComplete" && t.Status == "Dispatched")
                     {
-                        using (var cmd = new MySqlCommand(@"
-                            UPDATE Trips SET Status = 'Dispatched', DepartureTime = NOW() WHERE TripCode = @code;
-                            UPDATE Vehicles SET Status = 'OnTrip' WHERE Id = (SELECT VehicleId FROM Trips WHERE TripCode = @code);
-                            UPDATE Drivers SET Status = 'OnTrip' WHERE Id = (SELECT DriverId FROM Trips WHERE TripCode = @code);", conn))
-                        {
-                            cmd.Parameters.AddWithValue("@code", code);
-                            cmd.ExecuteNonQuery();
-                        }
-
-                        NotificationHelper.Add(
-                            "Trip Dispatched",
-                            string.Format("{0} ({1} -> {2}) dispatched with {3} ({4}).", t.TripCode, t.Source, t.Destination, t.DriverName, t.VehicleName),
-                            "Trip",
-                            "Dispatcher",
-                            "~/Dispatcher/Trips.aspx");
-                    }
-                    else if (e.CommandName == "OpenComplete" && t.Status == "Dispatched")
-                    {
+                        transaction.Commit();
                         hfTrip.Value = code;
                         txtActualKm.Text = t.PlannedKm.ToString("F0");
                         txtFuel.Text = "";
                         pnlComplete.Visible = true;
                         return;
                     }
-                    else if (e.CommandName == "CancelTrip" && (t.Status == "Draft" || t.Status == "Dispatched"))
+
+                    TripState trip = LoadTripState(conn, transaction, code);
+                    if (trip == null) return;
+
+                    if (e.CommandName == "Dispatch")
                     {
-                        using (var cmd = new MySqlCommand(@"
-                            UPDATE Trips SET Status = 'Cancelled' WHERE TripCode = @code;
-                            UPDATE Vehicles SET Status = 'Available'
-                                WHERE Id = (SELECT VehicleId FROM Trips WHERE TripCode = @code)
-                                  AND Status = 'OnTrip'
-                                  AND NOT EXISTS (SELECT 1 FROM Trips x WHERE x.VehicleId = Vehicles.Id AND x.Status = 'Dispatched' AND x.TripCode <> @code);
-                            UPDATE Drivers SET Status = 'Available'
-                                WHERE Id = (SELECT DriverId FROM Trips WHERE TripCode = @code)
-                                  AND Status = 'OnTrip'
-                                  AND NOT EXISTS (SELECT 1 FROM Trips x WHERE x.DriverId = Drivers.Id AND x.Status = 'Dispatched' AND x.TripCode <> @code);", conn))
+                        if (trip.Status != "Draft") return;
+
+                        string validationError = ValidateAssignment(conn, transaction, trip);
+                        if (validationError != null)
                         {
-                            cmd.Parameters.AddWithValue("@code", code);
-                            cmd.ExecuteNonQuery();
+                            transaction.Rollback();
+                            ShowTripError(validationError);
+                            return;
                         }
 
+                        using (var command = new MySqlCommand(@"
+                            UPDATE Trips
+                            SET Status = 'Dispatched', DepartureTime = NOW(), StartOdometerKm = @startOdometer
+                            WHERE Id = @id AND Status = 'Draft'", conn, transaction))
+                        {
+                            command.Parameters.AddWithValue("@startOdometer", trip.StartOdometerKm);
+                            command.Parameters.AddWithValue("@id", trip.Id);
+                            if (command.ExecuteNonQuery() != 1) return;
+                        }
+
+                        using (var command = new MySqlCommand(
+                            "UPDATE Vehicles SET Status = 'OnTrip' WHERE Id = @id AND Status = 'Available'", conn, transaction))
+                        {
+                            command.Parameters.AddWithValue("@id", trip.VehicleId);
+                            if (command.ExecuteNonQuery() != 1) return;
+                        }
+
+                        using (var command = new MySqlCommand(
+                            "UPDATE Drivers SET Status = 'OnTrip' WHERE Id = @id AND Status = 'Available'", conn, transaction))
+                        {
+                            command.Parameters.AddWithValue("@id", trip.DriverId);
+                            if (command.ExecuteNonQuery() != 1) return;
+                        }
+
+                        transaction.Commit();
+                        NotificationHelper.Add(
+                            "Trip Dispatched",
+                            string.Format("{0} ({1} -> {2}) dispatched with {3} ({4}).", t.TripCode, t.Source, t.Destination, t.DriverName, t.VehicleName),
+                            "Trip", "Dispatcher", "~/Dispatcher/Trips.aspx");
+                    }
+                    else if (e.CommandName == "CancelTrip")
+                    {
+                        if (trip.Status != "Draft" && trip.Status != "Dispatched") return;
+
+                        using (var command = new MySqlCommand(
+                            "UPDATE Trips SET Status = 'Cancelled' WHERE Id = @id AND Status IN ('Draft', 'Dispatched')", conn, transaction))
+                        {
+                            command.Parameters.AddWithValue("@id", trip.Id);
+                            if (command.ExecuteNonQuery() != 1) return;
+                        }
+
+                        if (trip.Status == "Dispatched")
+                        {
+                            using (var command = new MySqlCommand(@"
+                                UPDATE Vehicles SET Status = 'Available'
+                                WHERE Id = @id AND Status = 'OnTrip'
+                                  AND NOT EXISTS (SELECT 1 FROM Trips WHERE VehicleId = @id AND Status = 'Dispatched')", conn, transaction))
+                            {
+                                command.Parameters.AddWithValue("@id", trip.VehicleId);
+                                command.ExecuteNonQuery();
+                            }
+
+                            using (var command = new MySqlCommand(@"
+                                UPDATE Drivers SET Status = 'Available'
+                                WHERE Id = @id AND Status = 'OnTrip'
+                                  AND NOT EXISTS (SELECT 1 FROM Trips WHERE DriverId = @id AND Status = 'Dispatched')", conn, transaction))
+                            {
+                                command.Parameters.AddWithValue("@id", trip.DriverId);
+                                command.ExecuteNonQuery();
+                            }
+                        }
+
+                        transaction.Commit();
                         NotificationHelper.Add(
                             "Trip Cancelled",
                             string.Format("{0} ({1} -> {2}) was cancelled.", t.TripCode, t.Source, t.Destination),
-                            "Trip",
-                            "Dispatcher",
-                            "~/Dispatcher/Trips.aspx");
+                            "Trip", "Dispatcher", "~/Dispatcher/Trips.aspx");
                     }
-                    else if (e.CommandName == "DeleteTrip" && t.Status == "Draft")
+                    else if (e.CommandName == "DeleteTrip" && trip.Status == "Draft")
                     {
-                        using (var cmd = new MySqlCommand("DELETE FROM Trips WHERE TripCode = @code AND Status = 'Draft'", conn))
+                        using (var command = new MySqlCommand(
+                            "DELETE FROM Trips WHERE Id = @id AND Status = 'Draft'", conn, transaction))
                         {
-                            cmd.Parameters.AddWithValue("@code", code);
-                            cmd.ExecuteNonQuery();
+                            command.Parameters.AddWithValue("@id", trip.Id);
+                            if (command.ExecuteNonQuery() != 1) return;
                         }
+
+                        transaction.Commit();
                     }
                 }
             }
-            catch (MySqlException)
+            catch (MySqlException ex)
             {
-                // Keep the grid consistent even if a constraint blocks the change.
+                ShowTripError("Could not update the trip. " + ex.Message);
             }
 
             Reload();
@@ -197,7 +328,7 @@ namespace TransitOPS_net.Dispatcher
             ddlVehicle.Items.Clear();
             ddlVehicle.Items.Add(new ListItem("-- Choose Vehicle --", ""));
             using (var conn = DBHelper.GetConnection())
-            using (var cmd = new MySqlCommand("SELECT Id, RegistrationNumber, ModelName, Status FROM Vehicles ORDER BY Id", conn))
+            using (var cmd = new MySqlCommand("SELECT Id, RegistrationNumber, ModelName, Status FROM Vehicles ORDER BY Id DESC", conn))
             using (var rdr = cmd.ExecuteReader())
             {
                 while (rdr.Read())
@@ -211,7 +342,7 @@ namespace TransitOPS_net.Dispatcher
             ddlDriver.Items.Clear();
             ddlDriver.Items.Add(new ListItem("-- Choose Driver --", ""));
             using (var conn = DBHelper.GetConnection())
-            using (var cmd = new MySqlCommand("SELECT Id, FullName FROM Drivers ORDER BY Id", conn))
+            using (var cmd = new MySqlCommand("SELECT Id, FullName FROM Drivers ORDER BY Id DESC", conn))
             using (var rdr = cmd.ExecuteReader())
             {
                 while (rdr.Read())
@@ -249,9 +380,10 @@ namespace TransitOPS_net.Dispatcher
             try
             {
                 using (var conn = DBHelper.GetConnection())
+                using (var transaction = conn.BeginTransaction())
                 {
                     using (var codeCmd = new MySqlCommand(
-                        "SELECT COALESCE(MAX(CAST(SUBSTRING(TripCode, 4) AS UNSIGNED)), 1050) + 1 FROM Trips WHERE TripCode LIKE 'TR-%'", conn))
+                        "SELECT COALESCE(MAX(CAST(SUBSTRING(TripCode, 4) AS UNSIGNED)), 1050) + 1 FROM Trips WHERE TripCode LIKE 'TR-%' FOR UPDATE", conn, transaction))
                     {
                         code = "TR-" + Convert.ToInt32(codeCmd.ExecuteScalar());
                     }
@@ -260,7 +392,7 @@ namespace TransitOPS_net.Dispatcher
                         INSERT INTO Trips (TripCode, SourceLocation, DestinationLocation, CargoWeightKg, PlannedKm, VehicleId, DriverId, Status)
                         VALUES (@code, @source, @destination, @cargo, @dist, @vehicleId, @driverId, 'Draft')";
 
-                    using (var cmd = new MySqlCommand(insertSql, conn))
+                    using (var cmd = new MySqlCommand(insertSql, conn, transaction))
                     {
                         cmd.Parameters.AddWithValue("@code", code);
                         cmd.Parameters.AddWithValue("@source", source);
@@ -271,10 +403,13 @@ namespace TransitOPS_net.Dispatcher
                         cmd.Parameters.AddWithValue("@driverId", driverId);
                         cmd.ExecuteNonQuery();
                     }
+
+                    transaction.Commit();
                 }
             }
-            catch (MySqlException)
+            catch (MySqlException ex)
             {
+                ShowTripError("Could not create the trip. " + ex.Message);
                 return;
             }
 
@@ -308,25 +443,40 @@ namespace TransitOPS_net.Dispatcher
             try
             {
                 using (var conn = DBHelper.GetConnection())
+                using (var transaction = conn.BeginTransaction())
                 {
+                    TripState trip = LoadTripState(conn, transaction, code);
+                    if (trip == null || trip.Status != "Dispatched") return;
+
                     using (var cmd = new MySqlCommand(@"
                         UPDATE Trips
                         SET Status = 'Completed', ActualKm = @km, FuelConsumedLiters = @fuel, CompletionTime = NOW()
-                        WHERE TripCode = @code AND Status = 'Dispatched';
-                        UPDATE Vehicles
-                        SET Status = 'Available', OdometerKm = OdometerKm + @km
-                        WHERE Id = (SELECT VehicleId FROM Trips WHERE TripCode = @code)
-                          AND Status = 'OnTrip';
-                        UPDATE Drivers
-                        SET Status = 'Available'
-                        WHERE Id = (SELECT DriverId FROM Trips WHERE TripCode = @code)
-                          AND Status = 'OnTrip';", conn))
+                        WHERE Id = @id AND Status = 'Dispatched'", conn, transaction))
                     {
                         cmd.Parameters.AddWithValue("@km", km);
                         cmd.Parameters.AddWithValue("@fuel", fuel);
-                        cmd.Parameters.AddWithValue("@code", code);
-                        cmd.ExecuteNonQuery();
+                        cmd.Parameters.AddWithValue("@id", trip.Id);
+                        if (cmd.ExecuteNonQuery() != 1) return;
                     }
+
+                    using (var cmd = new MySqlCommand(@"
+                        UPDATE Vehicles
+                        SET Status = 'Available', OdometerKm = OdometerKm + @km
+                        WHERE Id = @id AND Status = 'OnTrip'", conn, transaction))
+                    {
+                        cmd.Parameters.AddWithValue("@km", km);
+                        cmd.Parameters.AddWithValue("@id", trip.VehicleId);
+                        if (cmd.ExecuteNonQuery() != 1) return;
+                    }
+
+                    using (var cmd = new MySqlCommand(
+                        "UPDATE Drivers SET Status = 'Available' WHERE Id = @id AND Status = 'OnTrip'", conn, transaction))
+                    {
+                        cmd.Parameters.AddWithValue("@id", trip.DriverId);
+                        if (cmd.ExecuteNonQuery() != 1) return;
+                    }
+
+                    transaction.Commit();
                 }
 
                 NotificationHelper.Add(
@@ -336,8 +486,9 @@ namespace TransitOPS_net.Dispatcher
                     "Dispatcher",
                     "~/Dispatcher/Trips.aspx");
             }
-            catch (MySqlException)
+            catch (MySqlException ex)
             {
+                ShowTripError("Could not complete the trip. " + ex.Message);
                 return;
             }
 

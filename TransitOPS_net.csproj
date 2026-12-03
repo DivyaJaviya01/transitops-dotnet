@@ -250,6 +250,7 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
+    <Content Include=".github\copilot-instructions.md" />
     <None Include="packages.config" />
     <Content Include="Site.Master" />
     <Content Include="Admin.Master" />

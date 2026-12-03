@@ -161,7 +161,7 @@
         <div class="form-field">
           <label class="form-label">Max Load (kg)</label>
           <asp:TextBox ID="txtLoad" runat="server" CssClass="form-input" TextMode="Number" Text="0" />
-          <asp:RangeValidator ID="rvLoad" runat="server" ControlToValidate="txtLoad" MinimumValue="1" MaximumValue="1000000" Type="Integer" ErrorMessage="Load must be > 0" ForeColor="Red" Font-Size="12px" ValidationGroup="AddVehicle" />
+          <asp:RangeValidator ID="rvLoad" runat="server" ControlToValidate="txtLoad" MinimumValue="1" MaximumValue="1000000" Type="Integer" ErrorMessage="Load must be between 1 and 1,000,000 kg." ForeColor="Red" Font-Size="12px" ValidationGroup="AddVehicle" />
         </div>
         <div class="form-field">
           <label class="form-label">Odometer (km)</label>
@@ -169,7 +169,7 @@
         </div>
       </div>
       <div class="form-field">
-        <label class="form-label">Cost ($)</label>
+        <label class="form-label">Cost (&#8377;)</label>
         <asp:TextBox ID="txtCost" runat="server" CssClass="form-input" TextMode="Number" Text="0" />
         <asp:RequiredFieldValidator ID="rfvCost" runat="server" ControlToValidate="txtCost" ErrorMessage="Cost required" ForeColor="Red" Font-Size="12px" ValidationGroup="AddVehicle" />
       </div>

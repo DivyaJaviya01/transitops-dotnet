@@ -40,7 +40,7 @@ namespace TransitOPS_net.FleetManager
         private List<Vehicle> LoadVehicles()
         {
             var list = new List<Vehicle>();
-            const string query = "SELECT RegistrationNumber, ModelName AS Name, Type, Status, MaxLoadKg, OdometerKm, AcquisitionCost FROM Vehicles ORDER BY Id";
+            const string query = "SELECT RegistrationNumber, ModelName AS Name, Type, Status, MaxLoadKg, OdometerKm, AcquisitionCost FROM Vehicles ORDER BY Id DESC";
 
             using (var conn = DBHelper.GetConnection())
             using (var cmd = new MySqlCommand(query, conn))
@@ -166,7 +166,7 @@ namespace TransitOPS_net.FleetManager
                     lblDStatus.Text = v.Status;
                     lblDOdo.Text = v.OdometerKm.ToString("N0") + " km";
                     lblDLoad.Text = v.MaxLoadKg.ToString("N0") + " kg";
-                    lblDCost.Text = "$" + v.AcquisitionCost.ToString("N0");
+                    lblDCost.Text = "₹" + v.AcquisitionCost.ToString("N0");
                     pnlDetails.Visible = true;
                 }
             }

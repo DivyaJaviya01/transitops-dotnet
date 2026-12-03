@@ -72,7 +72,7 @@ namespace TransitOPS_net.FleetManager
             ddlVehicle.Items.Add(new ListItem("-- Select Vehicle --", ""));
 
             using (var conn = DBHelper.GetConnection())
-            using (var cmd = new MySqlCommand("SELECT Id, ModelName, RegistrationNumber, Status FROM Vehicles ORDER BY Id", conn))
+            using (var cmd = new MySqlCommand("SELECT Id, ModelName, RegistrationNumber, Status FROM Vehicles ORDER BY Id DESC", conn))
             using (var rdr = cmd.ExecuteReader())
             {
                 while (rdr.Read())
@@ -171,21 +171,40 @@ namespace TransitOPS_net.FleetManager
             try
             {
                 using (var conn = DBHelper.GetConnection())
+                using (var transaction = conn.BeginTransaction())
                 {
-                    const string insertSql = @"
+                    using (var cmd = new MySqlCommand(@"
                         INSERT INTO MaintenanceLogs (VehicleId, ServiceType, Cost, StartDate, EstimatedEndDate, Status)
-                        VALUES (@vehicleId, @type, @cost, @start, @end, 'Active');
-                        UPDATE Vehicles SET Status = 'InShop' WHERE Id = @vehicleId;";
-
-                    using (var cmd = new MySqlCommand(insertSql, conn))
+                        VALUES (@vehicleId, @type, @cost, @start, @end, 'Active')", conn, transaction))
                     {
                         cmd.Parameters.AddWithValue("@vehicleId", vehicleId);
                         cmd.Parameters.AddWithValue("@type", serviceType);
                         cmd.Parameters.AddWithValue("@cost", cost);
                         cmd.Parameters.AddWithValue("@start", startDate);
                         cmd.Parameters.AddWithValue("@end", estimatedEnd);
-                        cmd.ExecuteNonQuery();
+                        if (cmd.ExecuteNonQuery() != 1)
+                        {
+                            transaction.Rollback();
+                            lblModalError.Text = "The vehicle could not be placed in maintenance.";
+                            lblModalError.Visible = true;
+                            return;
+                        }
                     }
+
+                    using (var cmd = new MySqlCommand(
+                        "UPDATE Vehicles SET Status = 'InShop' WHERE Id = @vehicleId AND Status <> 'InShop'", conn, transaction))
+                    {
+                        cmd.Parameters.AddWithValue("@vehicleId", vehicleId);
+                        if (cmd.ExecuteNonQuery() != 1)
+                        {
+                            transaction.Rollback();
+                            lblModalError.Text = "The vehicle could not be placed in maintenance.";
+                            lblModalError.Visible = true;
+                            return;
+                        }
+                    }
+
+                    transaction.Commit();
                 }
             }
             catch (MySqlException)
@@ -215,17 +234,33 @@ namespace TransitOPS_net.FleetManager
             try
             {
                 using (var conn = DBHelper.GetConnection())
+                using (var transaction = conn.BeginTransaction())
                 {
                     if (e.CommandName == "CloseLog")
                     {
+                        using (var cmd = new MySqlCommand(
+                            "UPDATE MaintenanceLogs SET Status = 'Closed', EndDate = NOW() WHERE Id = @id AND Status = 'Active'", conn, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@id", id);
+                            if (cmd.ExecuteNonQuery() != 1)
+                            {
+                                transaction.Rollback();
+                                ShowToast("The maintenance log was already changed or the vehicle is still in use.", false);
+                                return;
+                            }
+                        }
+
                         using (var cmd = new MySqlCommand(@"
-                            UPDATE MaintenanceLogs SET Status = 'Closed', EndDate = NOW() WHERE Id = @id;
                             UPDATE Vehicles SET Status = 'Available'
-                                WHERE Id = (SELECT VehicleId FROM MaintenanceLogs WHERE Id = @id);", conn))
+                            WHERE Id = (SELECT VehicleId FROM MaintenanceLogs WHERE Id = @id)
+                              AND Status = 'InShop'
+                              AND NOT EXISTS (SELECT 1 FROM MaintenanceLogs WHERE VehicleId = Vehicles.Id AND Status = 'Active' AND Id <> @id)", conn, transaction))
                         {
                             cmd.Parameters.AddWithValue("@id", id);
                             cmd.ExecuteNonQuery();
                         }
+
+                        transaction.Commit();
 
                         NotificationHelper.Add(
                             "Maintenance Completed",
@@ -239,7 +274,7 @@ namespace TransitOPS_net.FleetManager
                     {
                         int vehicleId = 0;
                         string logStatus = string.Empty;
-                        using (var selectCmd = new MySqlCommand("SELECT VehicleId, Status FROM MaintenanceLogs WHERE Id = @id", conn))
+                        using (var selectCmd = new MySqlCommand("SELECT VehicleId, Status FROM MaintenanceLogs WHERE Id = @id FOR UPDATE", conn, transaction))
                         {
                             selectCmd.Parameters.AddWithValue("@id", id);
                             using (var rdr = selectCmd.ExecuteReader())
@@ -254,16 +289,20 @@ namespace TransitOPS_net.FleetManager
 
                         if (vehicleId == 0) return;
 
-                        using (var cmd = new MySqlCommand("DELETE FROM MaintenanceLogs WHERE Id = @id", conn))
+                        using (var cmd = new MySqlCommand("DELETE FROM MaintenanceLogs WHERE Id = @id", conn, transaction))
                         {
                             cmd.Parameters.AddWithValue("@id", id);
-                            cmd.ExecuteNonQuery();
+                            if (cmd.ExecuteNonQuery() != 1)
+                            {
+                                transaction.Rollback();
+                                return;
+                            }
                         }
 
                         if (string.Equals(logStatus, "Active", StringComparison.OrdinalIgnoreCase))
                         {
                             int remainingActive = 0;
-                            using (var countCmd = new MySqlCommand("SELECT COUNT(*) FROM MaintenanceLogs WHERE VehicleId = @vid AND Status = 'Active'", conn))
+                            using (var countCmd = new MySqlCommand("SELECT COUNT(*) FROM MaintenanceLogs WHERE VehicleId = @vid AND Status = 'Active'", conn, transaction))
                             {
                                 countCmd.Parameters.AddWithValue("@vid", vehicleId);
                                 remainingActive = Convert.ToInt32(countCmd.ExecuteScalar());
@@ -271,13 +310,15 @@ namespace TransitOPS_net.FleetManager
 
                             if (remainingActive == 0)
                             {
-                                using (var vehicleCmd = new MySqlCommand("UPDATE Vehicles SET Status = 'Available' WHERE Id = @vid AND Status = 'InShop'", conn))
+                                using (var vehicleCmd = new MySqlCommand("UPDATE Vehicles SET Status = 'Available' WHERE Id = @vid AND Status = 'InShop'", conn, transaction))
                                 {
                                     vehicleCmd.Parameters.AddWithValue("@vid", vehicleId);
                                     vehicleCmd.ExecuteNonQuery();
                                 }
                             }
                         }
+
+                        transaction.Commit();
 
                         ShowToast("Maintenance entry deleted.", true);
                     }

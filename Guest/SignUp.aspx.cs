@@ -8,7 +8,8 @@ namespace TransitOPS_net.Guest
 {
     public partial class SignUp : System.Web.UI.Page
     {
-        // Self-registration may only pick operational roles; Admin accounts are provisioned, not self-served.
+        // Self-registration may pick any application role. Keep this list in sync
+        // with the options in SignUp.aspx and with AuthHelper.RolePages.
         private static readonly string[] AllowedRoles =
         {
             "FleetManager", "Dispatcher", "SafetyOfficer", "FinancialAnalyst", "Admin"

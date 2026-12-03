@@ -103,7 +103,7 @@ namespace TransitOPS_net.FinancialAnalyst
             ddlExpVehicle.Items.Add(new ListItem("-- Choose Vehicle --", ""));
 
             using (var conn = DBHelper.GetConnection())
-            using (var cmd = new MySqlCommand("SELECT RegistrationNumber, ModelName FROM Vehicles ORDER BY Id", conn))
+            using (var cmd = new MySqlCommand("SELECT RegistrationNumber, ModelName FROM Vehicles ORDER BY Id DESC", conn))
             using (var rdr = cmd.ExecuteReader())
             {
                 while (rdr.Read())
@@ -258,7 +258,7 @@ namespace TransitOPS_net.FinancialAnalyst
 
             NotificationHelper.Add(
                 "Fuel Purchase Logged",
-                string.Format("{0:N0} L logged for {1} (${2:N0}).", liters, reg, cost),
+                    string.Format("{0:N0} L logged for {1} (₹{2:N0}).", liters, reg, cost),
                 "Expense",
                 "FinancialAnalyst",
                 "~/FinancialAnalyst/FuelExpenses.aspx");
@@ -348,7 +348,7 @@ namespace TransitOPS_net.FinancialAnalyst
 
                         NotificationHelper.Add(
                             "Expense Recorded",
-                            string.Format("{0} expense of ${1:N0} recorded for {2}.", ddlCategory.SelectedValue, amount, ddlExpVehicle.SelectedValue),
+                            string.Format("{0} expense of ₹{1:N0} recorded for {2}.", ddlCategory.SelectedValue, amount, ddlExpVehicle.SelectedValue),
                             "Expense",
                             "FinancialAnalyst",
                             "~/FinancialAnalyst/FuelExpenses.aspx");

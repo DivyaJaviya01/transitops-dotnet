@@ -12,6 +12,7 @@
     <asp:Button ID="btnNewTrip" runat="server" Text="+ New Trip" CssClass="btn-primary-sm" OnClick="btnNewTrip_Click" />
   </div>
 </div>
+<asp:Label ID="lblTripError" runat="server" Visible="false" ForeColor="Red" CssClass="validation-summary" />
 
 <div class="table-card">
   <div class="table-wrap">
