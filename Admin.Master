@@ -126,19 +126,18 @@
             // TransitOps navbar active page highlighting
             document.addEventListener('DOMContentLoaded', function () {
                 var currentPath = window.location.pathname.toLowerCase();
-                var pageMap: Record<string, string> = {
-                    'dashboard': 'dashboard',
-                    'vehicles': 'vehicles',
-                    'drivers': 'drivers',
-                    'trips': 'trips',
-                    'expenses': 'expenses',
-                    'maintenance': 'maintenance',
-                    'reports': 'reports',
-                    'analytics': 'analytics',
-                    'settings': 'settings'
-                };
+                var pageMap = Object.create(null);
+                pageMap.dashboard = 'dashboard';
+                pageMap.vehicles = 'vehicles';
+                pageMap.drivers = 'drivers';
+                pageMap.trips = 'trips';
+                pageMap.expenses = 'expenses';
+                pageMap.maintenance = 'maintenance';
+                pageMap.reports = 'reports';
+                pageMap.analytics = 'analytics';
+                pageMap.settings = 'settings';
 
-                var menuItems = document.querySelectorAll<HTMLElement>('.menu-item[data-page]');
+                var menuItems = document.querySelectorAll('.menu-item[data-page]');
                 menuItems.forEach(function (a) {
                     var page = a.getAttribute('data-page');
                     for (var key in pageMap) {
@@ -154,24 +153,28 @@
                 var wrapper = document.getElementById('notificationWrapper');
 
                 if (bell && panel && wrapper) {
-                    bell.addEventListener('click', function (e: MouseEvent) {
+                    var notificationBell = bell;
+                    var notificationPanel = panel;
+                    var notificationWrapper = wrapper;
+
+                    bell.addEventListener('click', function (e) {
                         e.preventDefault();
                         e.stopPropagation();
-                        var isOpen = panel.classList.toggle('active');
-                        bell.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                        var isOpen = notificationPanel.classList.toggle('active');
+                        notificationBell.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
                     });
 
-                    document.addEventListener('click', function (e: MouseEvent) {
-                        if (panel.classList.contains('active') && !wrapper.contains(e.target as Node)) {
-                            panel.classList.remove('active');
-                            bell.setAttribute('aria-expanded', 'false');
+                    document.addEventListener('click', function (e) {
+                        if (e.target instanceof Node && notificationPanel.classList.contains('active') && !notificationWrapper.contains(e.target)) {
+                            notificationPanel.classList.remove('active');
+                            notificationBell.setAttribute('aria-expanded', 'false');
                         }
                     });
 
-                    document.addEventListener('keydown', function (e: KeyboardEvent) {
-                        if (e.key === 'Escape' && panel.classList.contains('active')) {
-                            panel.classList.remove('active');
-                            bell.setAttribute('aria-expanded', 'false');
+                    document.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape' && notificationPanel.classList.contains('active')) {
+                            notificationPanel.classList.remove('active');
+                            notificationBell.setAttribute('aria-expanded', 'false');
                         }
                     });
                 }
